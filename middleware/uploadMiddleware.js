@@ -83,12 +83,17 @@ function isBlockedHostname(hostname) {
 
 function extractGoogleDriveFileId(urlObj) {
   const host = urlObj.hostname.toLowerCase();
-  if (!['drive.google.com', 'docs.google.com', 'drive.usercontent.google.com'].includes(host)) {
-    return null;
-  }
+  const isDriveHost =
+    host === 'drive.google.com' ||
+    host === 'docs.google.com' ||
+    host === 'drive.usercontent.google.com' ||
+    host.endsWith('.googleusercontent.com');
 
-  const filePathMatch = /\/file\/d\/([A-Za-z0-9_-]+)/.exec(urlObj.pathname);
-  if (filePathMatch) return filePathMatch[1];
+  if (!isDriveHost) return null;
+
+  // Matches /file/d/<ID>, /file/u/0/d/<ID>, /d/<ID>=w1000
+  const dPathMatch = /\/d\/([A-Za-z0-9_-]{10,})/.exec(urlObj.pathname);
+  if (dPathMatch) return dPathMatch[1];
 
   const idParam = urlObj.searchParams.get('id');
   if (idParam && /^[A-Za-z0-9_-]{10,}$/.test(idParam)) return idParam;
@@ -101,40 +106,40 @@ async function downloadAndValidateImage(targetUrl) {
     redirect: 'follow',
     signal: AbortSignal.timeout(10000),
     headers: {
-      'User-Agent': 'WCC-ID-Verification/1.0',
-      Accept: 'image/*,*/*;q=0.8',
+      'User-Agent':
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+      Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
     },
   });
 
   if (!res.ok) {
-    return null;
+    return { error: `HTTP ${res.status}` };
   }
 
   const contentLength = Number(res.headers.get('content-length') || 0);
   if (contentLength > MAX_REMOTE_IMAGE_SIZE) {
-    const err = new Error('Remote image is too large (maximum 5 MB).');
-    err.status = 400;
-    throw err;
+    return { error: 'Image exceeds 5 MB limit' };
   }
 
   const arrayBuffer = await res.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
 
   if (buffer.length > MAX_REMOTE_IMAGE_SIZE) {
-    const err = new Error('Remote image is too large (maximum 5 MB).');
-    err.status = 400;
-    throw err;
+    return { error: 'Image exceeds 5 MB limit' };
   }
 
   const detected = detectImageFormat(buffer);
   if (!detected) {
-    return null;
+    const contentType = res.headers.get('content-type') || 'unknown';
+    return { error: `Not a JPG/PNG/WebP image (${contentType})` };
   }
 
   return {
-    buffer,
-    mimetype: detected.mimetype,
-    originalname: `drive-photo${detected.ext}`,
+    file: {
+      buffer,
+      mimetype: detected.mimetype,
+      originalname: `drive-photo${detected.ext}`,
+    },
   };
 }
 
@@ -145,9 +150,12 @@ async function fetchImageFromUrl(rawUrl) {
     throw err;
   }
 
+  const trimmed = rawUrl.trim();
+  const normalizedUrl = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+
   let parsed;
   try {
-    parsed = new URL(rawUrl.trim());
+    parsed = new URL(normalizedUrl);
   } catch (_err) {
     const err = new Error('Invalid photo URL format.');
     err.status = 400;
@@ -169,22 +177,33 @@ async function fetchImageFromUrl(rawUrl) {
   const driveFileId = extractGoogleDriveFileId(parsed);
   const candidates = driveFileId
     ? [
-        `https://drive.google.com/uc?export=download&id=${encodeURIComponent(driveFileId)}`,
+        `https://lh3.googleusercontent.com/d/${encodeURIComponent(driveFileId)}=w1000`,
         `https://drive.google.com/thumbnail?id=${encodeURIComponent(driveFileId)}&sz=w1000`,
+        `https://drive.usercontent.google.com/download?id=${encodeURIComponent(driveFileId)}&export=download&confirm=t`,
+        `https://drive.google.com/uc?export=download&id=${encodeURIComponent(driveFileId)}`,
+        `https://drive.google.com/uc?export=view&id=${encodeURIComponent(driveFileId)}`,
       ]
     : [parsed.toString()];
 
+  let lastReason = '';
   for (const candidateUrl of candidates) {
-    const file = await downloadAndValidateImage(candidateUrl);
-    if (file) {
-      return file;
+    try {
+      const outcome = await downloadAndValidateImage(candidateUrl);
+      if (outcome && outcome.file) {
+        return outcome.file;
+      }
+      if (outcome && outcome.error) {
+        lastReason = outcome.error;
+      }
+    } catch (candidateErr) {
+      lastReason = candidateErr.message || 'Fetch error';
     }
   }
 
   const err = new Error(
     driveFileId
-      ? 'Could not fetch an image from this Google Drive link. Make sure sharing is set to "Anyone with the link" and the file is a JPG, PNG, or WebP image.'
-      : 'Could not fetch a valid JPG, PNG, or WebP image from that URL.'
+      ? `Could not fetch an image from this Google Drive link (${lastReason || 'access denied'}). Make sure you pasted a direct image file link (not a folder) and sharing is "Anyone with the link".`
+      : `Could not fetch a valid JPG, PNG, or WebP image from that URL (${lastReason || 'invalid response'}).`
   );
   err.status = 400;
   throw err;
