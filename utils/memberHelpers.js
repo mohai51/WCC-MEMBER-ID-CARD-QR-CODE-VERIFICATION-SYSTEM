@@ -11,10 +11,20 @@ function generateVerificationToken() {
 
 function buildVerificationUrl(req, token) {
   const configuredBase = (process.env.BASE_URL || '').trim().replace(/\/+$/, '');
-  const isProdLocalhost =
-    process.env.NODE_ENV === 'production' && /^https?:\/\/(localhost|127\.0\.0\.1)/i.test(configuredBase);
+  const reqHost = (req.get('x-forwarded-host') || req.get('host') || '').split(',')[0].trim();
+  const reqProto = (req.get('x-forwarded-proto') || req.protocol || 'https').split(',')[0].trim();
+  const isConfiguredLocalhost = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(configuredBase);
+  const isRequestLocalhost = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(reqHost);
+
+  const shouldIgnoreConfiguredLocalhost =
+    isConfiguredLocalhost &&
+    (Boolean(process.env.VERCEL) || process.env.NODE_ENV === 'production' || !isRequestLocalhost);
+
   const baseUrl =
-    configuredBase && !isProdLocalhost ? configuredBase : `${req.protocol}://${req.get('host')}`;
+    configuredBase && !shouldIgnoreConfiguredLocalhost
+      ? configuredBase
+      : `${reqProto}://${reqHost}`;
+
   return `${baseUrl}/verify/${encodeURIComponent(token)}`;
 }
 
