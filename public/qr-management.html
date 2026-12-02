@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR Code Management | We Can Change (WCC)</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <div class="admin-shell">
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="wcc-logo-slot sm" aria-label="Official WCC Logo Placeholder">WCC<br />LOGO</div>
+        <div>
+          <h2 class="sidebar-brand-title">WCC Admin</h2>
+          <p class="sidebar-brand-sub">ID Verification System</p>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Admin Navigation">
+        <a href="/dashboard.html" class="nav-link">Dashboard</a>
+        <a href="/members.html" class="nav-link">All Members</a>
+        <a href="/add-member.html" class="nav-link">Add New Member</a>
+        <a href="/qr-management.html" class="nav-link active">QR Code Management</a>
+        <button type="button" id="logoutBtn" class="nav-link nav-link-logout">Logout</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        We Can Change (WCC), Bangladesh
+      </div>
+    </aside>
+
+    <div class="admin-main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Open menu">&#9776;</button>
+          <h1 class="page-title">QR Code Management</h1>
+        </div>
+        <div class="topbar-right">
+          <span id="adminEmailDisplay" class="admin-email-pill">Admin</span>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <div id="qrMgmtAlert" class="alert hidden"></div>
+
+        <section class="panel">
+          <div class="panel-body">
+            <div class="form-group" style="margin-bottom: 0; max-width: 460px;">
+              <label for="qrSearchInput" class="form-label">Find Member for QR Download / Regeneration</label>
+              <input
+                type="search"
+                id="qrSearchInput"
+                class="form-control"
+                placeholder="Search by Full Name, Member ID, or Mobile Number..."
+              />
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Member QR Codes</h2>
+            <span id="qrTotalText" class="form-help"></span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Full Name</th>
+                  <th>Member ID</th>
+                  <th>Designation</th>
+                  <th>Status</th>
+                  <th>QR Actions</th>
+                </tr>
+              </thead>
+              <tbody id="qrMembersBody">
+                <tr>
+                  <td colspan="5" class="loading-text">Loading members...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pagination-bar">
+            <div id="qrPaginationInfo">Page 1 of 1</div>
+            <div class="pagination-controls">
+              <button type="button" id="qrPrevPageBtn" class="btn btn-secondary btn-sm">Previous</button>
+              <button type="button" id="qrNextPageBtn" class="btn btn-secondary btn-sm">Next</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- QR Modal -->
+  <div id="qrPreviewModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="qrPreviewTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="qrPreviewTitle">Member QR Code</h3>
+        <button type="button" id="closeQrPreviewBtn" class="modal-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body qr-card-box">
+        <div id="qrPreviewMemberName" style="font-weight: 700;"></div>
+        <div class="qr-image-frame">
+          <img id="qrPreviewImage" src="" alt="QR Code" />
+        </div>
+        <div id="qrPreviewUrl" class="verify-url-box"></div>
+      </div>
+      <div class="modal-footer">
+        <a id="qrPreviewDownload" href="#" class="btn btn-primary btn-sm">Download PNG</a>
+        <button type="button" id="closeQrPreviewFooterBtn" class="btn btn-secondary btn-sm">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/auth.js"></script>
+  <script src="/js/qr-management.js"></script>
+</body>
+</html>

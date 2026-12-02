@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verify Member ID | We Can Change (WCC)</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body class="public-page verify-page">
+  <header class="public-topbar">
+    <div class="public-topbar-inner">
+      <div class="public-brand">
+        <!-- Place official WCC logo image at /assets/wcc-logo.png and replace this placeholder -->
+        <div class="wcc-logo-slot sm" aria-label="Official WCC Logo Placeholder">WCC<br />LOGO</div>
+        <div class="public-brand-text">
+          <h1 class="public-brand-title">We Can Change (WCC)</h1>
+          <p class="public-brand-tagline">মানুষের জন্য, সমাজের জন্য, পরিবর্তনের জন্য।</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="public-main">
+    <article class="public-card verify-card">
+      <div class="public-card-header">
+        <div class="wcc-logo-slot" aria-label="Official WCC Logo Placeholder">WCC<br />LOGO</div>
+        <div>
+          <h2>We Can Change (WCC)</h2>
+          <p>মানুষের জন্য, সমাজের জন্য, পরিবর্তনের জন্য।</p>
+        </div>
+      </div>
+
+      <div class="public-card-body">
+        <div id="verifyLoading" class="loading-text">
+          Verifying official WCC Member ID...
+        </div>
+
+        <div id="verifyResult" class="hidden">
+          <div id="statusBanner" class="verify-status-banner">
+            <div id="statusBadge" class="verify-status-badge"></div>
+            <p id="statusMessage" class="verify-status-message"></p>
+          </div>
+
+          <div id="memberDetailsSection" class="hidden">
+            <div class="verify-member-header">
+              <div id="memberPhotoWrap" class="verify-photo-wrap"></div>
+              <h3 id="memberFullName" class="verify-member-name"></h3>
+              <p id="memberDesignation" class="verify-member-designation"></p>
+            </div>
+
+            <div class="verify-info-list">
+              <div class="verify-info-item">
+                <div class="verify-info-label">Member ID</div>
+                <div id="memberIdValue" class="verify-info-value"></div>
+              </div>
+              <div class="verify-info-item">
+                <div class="verify-info-label">Blood Group</div>
+                <div id="bloodGroupValue" class="verify-info-value"></div>
+              </div>
+              <div class="verify-info-item">
+                <div class="verify-info-label">Issue Date</div>
+                <div id="issueDateValue" class="verify-info-value"></div>
+              </div>
+              <div class="verify-info-item">
+                <div class="verify-info-label">Expiry Date</div>
+                <div id="expiryDateValue" class="verify-info-value"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <footer class="public-footer">
+    Official Member Verification Portal &bull; We Can Change (WCC), Bangladesh
+  </footer>
+
+  <script src="/js/verify.js"></script>
+</body>
+</html>

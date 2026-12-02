@@ -1,0 +1,166 @@
+const crypto = require('crypto');
+const { BLOOD_GROUPS } = require('../models/Member');
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MOBILE_REGEX = /^(?:\+?880\s?-?1[3-9]\d{2}-?\d{6}|01[3-9]\d{2}-?\d{6}|\+?[\d\s\-()]{7,20})$/;
+const MEMBER_ID_REGEX = /^[A-Za-z0-9\-_]{3,50}$/;
+
+function generateVerificationToken() {
+  return crypto.randomBytes(24).toString('base64url');
+}
+
+function buildVerificationUrl(req, token) {
+  const configuredBase = (process.env.BASE_URL || '').trim().replace(/\/+$/, '');
+  const baseUrl = configuredBase || `${req.protocol}://${req.get('host')}`;
+  return `${baseUrl}/verify/${encodeURIComponent(token)}`;
+}
+
+function getStartOfToday() {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+}
+
+function parseDateInput(value) {
+  if (!value || typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(trimmed);
+  if (match) {
+    const year = Number(match[1]);
+    const month = Number(match[2]) - 1;
+    const day = Number(match[3]);
+    const dt = new Date(Date.UTC(year, month, day));
+    if (
+      dt.getUTCFullYear() === year &&
+      dt.getUTCMonth() === month &&
+      dt.getUTCDate() === day
+    ) {
+      return dt;
+    }
+    return null;
+  }
+  const parsed = new Date(trimmed);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+function isMemberExpired(member) {
+  if (!member || !member.expiryDate) return false;
+  const expiry = new Date(member.expiryDate);
+  if (Number.isNaN(expiry.getTime())) return false;
+  return expiry < getStartOfToday();
+}
+
+function getVerificationResult(member) {
+  if (!member) {
+    return {
+      verificationStatus: 'invalid',
+      message: 'This ID card could not be verified. Please contact the WCC authority.',
+    };
+  }
+
+  if (member.status === 'inactive') {
+    return {
+      verificationStatus: 'inactive',
+      message: 'This membership is currently inactive.',
+    };
+  }
+
+  if (isMemberExpired(member)) {
+    return {
+      verificationStatus: 'expired',
+      message: 'This membership has expired.',
+    };
+  }
+
+  return {
+    verificationStatus: 'active',
+    message: 'This is a valid and active member ID issued by We Can Change (WCC).',
+  };
+}
+
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function validateMemberInput(body) {
+  const errors = [];
+
+  const fullName = typeof body.fullName === 'string' ? body.fullName.trim() : '';
+  const mobileNumber = typeof body.mobileNumber === 'string' ? body.mobileNumber.trim() : '';
+  const bloodGroup = typeof body.bloodGroup === 'string' ? body.bloodGroup.trim() : '';
+  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+  const memberId = typeof body.memberId === 'string' ? body.memberId.trim().toUpperCase() : '';
+  const designation = typeof body.designation === 'string' ? body.designation.trim() : '';
+  const status = typeof body.status === 'string' ? body.status.trim().toLowerCase() : 'active';
+  const issueDateRaw = typeof body.issueDate === 'string' ? body.issueDate.trim() : '';
+  const expiryDateRaw = typeof body.expiryDate === 'string' ? body.expiryDate.trim() : '';
+
+  if (fullName.length < 2 || fullName.length > 120) {
+    errors.push('Full name must be between 2 and 120 characters.');
+  }
+
+  const digitsOnly = mobileNumber.replace(/\D/g, '');
+  if (!mobileNumber || !MOBILE_REGEX.test(mobileNumber) || digitsOnly.length < 7 || digitsOnly.length > 15) {
+    errors.push('Please enter a valid mobile number (e.g., 01712345678 or +8801712345678).');
+  }
+
+  if (!BLOOD_GROUPS.includes(bloodGroup)) {
+    errors.push('Please select a valid blood group.');
+  }
+
+  if (!email || !EMAIL_REGEX.test(email) || email.length > 160) {
+    errors.push('Please enter a valid email address.');
+  }
+
+  if (!memberId || !MEMBER_ID_REGEX.test(memberId)) {
+    errors.push('Member ID must be 3-50 characters (letters, numbers, hyphens, or underscores).');
+  }
+
+  if (!designation || designation.length > 100) {
+    errors.push('Designation is required (max 100 characters).');
+  }
+
+  if (!['active', 'inactive'].includes(status)) {
+    errors.push('Membership status must be active or inactive.');
+  }
+
+  const issueDate = parseDateInput(issueDateRaw);
+  if (!issueDate) {
+    errors.push('Please provide a valid issue date.');
+  }
+
+  let expiryDate = null;
+  if (expiryDateRaw) {
+    expiryDate = parseDateInput(expiryDateRaw);
+    if (!expiryDate) {
+      errors.push('Please provide a valid expiry date.');
+    } else if (issueDate && expiryDate < issueDate) {
+      errors.push('Expiry date cannot be earlier than the issue date.');
+    }
+  }
+
+  return {
+    errors,
+    data: {
+      fullName,
+      mobileNumber,
+      bloodGroup,
+      email,
+      memberId,
+      designation,
+      status,
+      issueDate,
+      expiryDate,
+    },
+  };
+}
+
+module.exports = {
+  generateVerificationToken,
+  buildVerificationUrl,
+  getStartOfToday,
+  isMemberExpired,
+  getVerificationResult,
+  escapeRegex,
+  validateMemberInput,
+};

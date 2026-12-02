@@ -1,0 +1,411 @@
+const express = require('express');
+const mongoose = require('mongoose');
+const QRCode = require('qrcode');
+const Member = require('../models/Member');
+const { requireAdmin } = require('../middleware/authMiddleware');
+const { handleProfilePhotoUpload, deleteUploadedFile } = require('../middleware/uploadMiddleware');
+const {
+  generateVerificationToken,
+  buildVerificationUrl,
+  getStartOfToday,
+  isMemberExpired,
+  escapeRegex,
+  validateMemberInput,
+} = require('../utils/memberHelpers');
+
+const router = express.Router();
+
+router.use(requireAdmin);
+
+function formatAdminMember(memberDoc) {
+  const m = memberDoc.toObject ? memberDoc.toObject() : memberDoc;
+  return {
+    _id: m._id,
+    fullName: m.fullName,
+    mobileNumber: m.mobileNumber,
+    bloodGroup: m.bloodGroup,
+    email: m.email,
+    memberId: m.memberId,
+    designation: m.designation,
+    profilePhoto: m.profilePhoto,
+    issueDate: m.issueDate,
+    expiryDate: m.expiryDate,
+    status: m.status,
+    isExpired: isMemberExpired(m),
+    createdAt: m.createdAt,
+    updatedAt: m.updatedAt,
+  };
+}
+
+// GET /api/admin/members
+router.get('/', async (req, res, next) => {
+  try {
+    const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+    const designation = typeof req.query.designation === 'string' ? req.query.designation.trim() : '';
+    const status = typeof req.query.status === 'string' ? req.query.status.trim().toLowerCase() : '';
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 10));
+
+    const query = {};
+    const startOfToday = getStartOfToday();
+
+    if (search) {
+      const regex = new RegExp(escapeRegex(search), 'i');
+      query.$or = [
+        { fullName: regex },
+        { memberId: regex },
+        { mobileNumber: regex },
+      ];
+    }
+
+    if (designation && designation !== 'all') {
+      query.designation = new RegExp(`^${escapeRegex(designation)}$`, 'i');
+    }
+
+    if (status === 'active') {
+      query.status = 'active';
+      query.$and = [
+        {
+          $or: [{ expiryDate: null }, { expiryDate: { $gte: startOfToday } }],
+        },
+      ];
+    } else if (status === 'inactive') {
+      query.status = 'inactive';
+    } else if (status === 'expired') {
+      query.status = 'active';
+      query.expiryDate = { $ne: null, $lt: startOfToday };
+    }
+
+    const skip = (page - 1) * limit;
+
+    const [total, members, designations] = await Promise.all([
+      Member.countDocuments(query),
+      Member.find(query)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      Member.distinct('designation'),
+    ]);
+
+    res.json({
+      members: members.map(formatAdminMember),
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      },
+      designations: designations.filter(Boolean).sort((a, b) => a.localeCompare(b)),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/admin/members
+router.post('/', handleProfilePhotoUpload, async (req, res, next) => {
+  const uploadedFilePath = req.file ? `/uploads/${req.file.filename}` : null;
+
+  try {
+    const { errors, data } = validateMemberInput(req.body);
+    if (errors.length > 0) {
+      deleteUploadedFile(uploadedFilePath);
+      return res.status(400).json({ error: errors[0], errors });
+    }
+
+    const [existingMemberId, existingEmail] = await Promise.all([
+      Member.findOne({ memberId: data.memberId }).select('_id').lean(),
+      Member.findOne({ email: data.email }).select('_id').lean(),
+    ]);
+
+    if (existingMemberId) {
+      deleteUploadedFile(uploadedFilePath);
+      return res.status(409).json({ error: 'A member with this Member ID already exists.' });
+    }
+
+    if (existingEmail) {
+      deleteUploadedFile(uploadedFilePath);
+      return res.status(409).json({ error: 'A member with this email address already exists.' });
+    }
+
+    const verificationToken = generateVerificationToken();
+
+    const member = await Member.create({
+      ...data,
+      profilePhoto: uploadedFilePath,
+      verificationToken,
+    });
+
+    const verificationUrl = buildVerificationUrl(req, member.verificationToken);
+    const qrDataUrl = await QRCode.toDataURL(verificationUrl, {
+      width: 500,
+      margin: 2,
+      errorCorrectionLevel: 'H',
+    });
+
+    return res.status(201).json({
+      message: 'Member registered successfully.',
+      member: formatAdminMember(member),
+      verificationUrl,
+      qrDataUrl,
+    });
+  } catch (err) {
+    deleteUploadedFile(uploadedFilePath);
+    if (err.code === 11000) {
+      const field = Object.keys(err.keyPattern || {})[0];
+      if (field === 'memberId') {
+        return res.status(409).json({ error: 'A member with this Member ID already exists.' });
+      }
+      if (field === 'email') {
+        return res.status(409).json({ error: 'A member with this email address already exists.' });
+      }
+      return res.status(409).json({ error: 'Duplicate member information detected.' });
+    }
+    next(err);
+  }
+});
+
+// GET /api/admin/members/:id
+router.get('/:id', async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ error: 'Member not found.' });
+    }
+
+    const member = await Member.findById(req.params.id).lean();
+    if (!member) {
+      return res.status(404).json({ error: 'Member not found.' });
+    }
+
+    const verificationUrl = buildVerificationUrl(req, member.verificationToken);
+    const qrDataUrl = await QRCode.toDataURL(verificationUrl, {
+      width: 500,
+      margin: 2,
+      errorCorrectionLevel: 'H',
+    });
+
+    res.json({
+      member: formatAdminMember(member),
+      verificationUrl,
+      qrDataUrl,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PUT /api/admin/members/:id
+router.put('/:id', handleProfilePhotoUpload, async (req, res, next) => {
+  const newUploadedPhoto = req.file ? `/uploads/${req.file.filename}` : null;
+
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      deleteUploadedFile(newUploadedPhoto);
+      return res.status(404).json({ error: 'Member not found.' });
+    }
+
+    const member = await Member.findById(req.params.id);
+    if (!member) {
+      deleteUploadedFile(newUploadedPhoto);
+      return res.status(404).json({ error: 'Member not found.' });
+    }
+
+    // Support quick status-only updates (Activate / Deactivate button)
+    const bodyKeys = Object.keys(req.body || {});
+    if (!req.file && bodyKeys.length === 1 && bodyKeys[0] === 'status') {
+      const nextStatus = typeof req.body.status === 'string' ? req.body.status.trim().toLowerCase() : '';
+      if (!['active', 'inactive'].includes(nextStatus)) {
+        return res.status(400).json({ error: 'Status must be active or inactive.' });
+      }
+      member.status = nextStatus;
+      await member.save();
+      return res.json({
+        message: `Membership ${nextStatus === 'active' ? 'activated' : 'deactivated'} successfully.`,
+        member: formatAdminMember(member),
+      });
+    }
+
+    const { errors, data } = validateMemberInput(req.body);
+    if (errors.length > 0) {
+      deleteUploadedFile(newUploadedPhoto);
+      return res.status(400).json({ error: errors[0], errors });
+    }
+
+    const [duplicateMemberId, duplicateEmail] = await Promise.all([
+      Member.findOne({ memberId: data.memberId, _id: { $ne: member._id } }).select('_id').lean(),
+      Member.findOne({ email: data.email, _id: { $ne: member._id } }).select('_id').lean(),
+    ]);
+
+    if (duplicateMemberId) {
+      deleteUploadedFile(newUploadedPhoto);
+      return res.status(409).json({ error: 'Another member already uses this Member ID.' });
+    }
+
+    if (duplicateEmail) {
+      deleteUploadedFile(newUploadedPhoto);
+      return res.status(409).json({ error: 'Another member already uses this email address.' });
+    }
+
+    const previousPhoto = member.profilePhoto;
+
+    member.fullName = data.fullName;
+    member.mobileNumber = data.mobileNumber;
+    member.bloodGroup = data.bloodGroup;
+    member.email = data.email;
+    member.memberId = data.memberId;
+    member.designation = data.designation;
+    member.status = data.status;
+    member.issueDate = data.issueDate;
+    member.expiryDate = data.expiryDate;
+
+    if (newUploadedPhoto) {
+      member.profilePhoto = newUploadedPhoto;
+    } else if (req.body.removePhoto === 'true') {
+      member.profilePhoto = null;
+    }
+
+    await member.save();
+
+    if ((newUploadedPhoto || req.body.removePhoto === 'true') && previousPhoto) {
+      deleteUploadedFile(previousPhoto);
+    }
+
+    const verificationUrl = buildVerificationUrl(req, member.verificationToken);
+    const qrDataUrl = await QRCode.toDataURL(verificationUrl, {
+      width: 500,
+      margin: 2,
+      errorCorrectionLevel: 'H',
+    });
+
+    res.json({
+      message: 'Member updated successfully.',
+      member: formatAdminMember(member),
+      verificationUrl,
+      qrDataUrl,
+    });
+  } catch (err) {
+    deleteUploadedFile(newUploadedPhoto);
+    if (err.code === 11000) {
+      return res.status(409).json({ error: 'Duplicate Member ID or email address.' });
+    }
+    next(err);
+  }
+});
+
+// DELETE /api/admin/members/:id
+router.delete('/:id', async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ error: 'Member not found.' });
+    }
+
+    const member = await Member.findByIdAndDelete(req.params.id);
+    if (!member) {
+      return res.status(404).json({ error: 'Member not found.' });
+    }
+
+    if (member.profilePhoto) {
+      deleteUploadedFile(member.profilePhoto);
+    }
+
+    res.json({ message: 'Member deleted successfully.' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/admin/members/:id/qrcode
+router.get('/:id/qrcode', async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ error: 'Member not found.' });
+    }
+
+    const member = await Member.findById(req.params.id)
+      .select('fullName memberId verificationToken')
+      .lean();
+
+    if (!member) {
+      return res.status(404).json({ error: 'Member not found.' });
+    }
+
+    const verificationUrl = buildVerificationUrl(req, member.verificationToken);
+
+    if (req.query.format === 'png') {
+      const pngBuffer = await QRCode.toBuffer(verificationUrl, {
+        type: 'png',
+        width: 800,
+        margin: 2,
+        errorCorrectionLevel: 'H',
+        color: {
+          dark: '#06452F',
+          light: '#FFFFFF',
+        },
+      });
+
+      const safeFilename = `${member.memberId.replace(/[^A-Za-z0-9_-]/g, '_')}-qr.png`;
+      res.setHeader('Content-Type', 'image/png');
+      res.setHeader('Content-Disposition', `attachment; filename="${safeFilename}"`);
+      return res.send(pngBuffer);
+    }
+
+    const qrDataUrl = await QRCode.toDataURL(verificationUrl, {
+      width: 600,
+      margin: 2,
+      errorCorrectionLevel: 'H',
+      color: {
+        dark: '#06452F',
+        light: '#FFFFFF',
+      },
+    });
+
+    res.json({
+      memberId: member.memberId,
+      fullName: member.fullName,
+      verificationUrl,
+      qrDataUrl,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/admin/members/:id/regenerate-qr
+router.post('/:id/regenerate-qr', async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ error: 'Member not found.' });
+    }
+
+    const member = await Member.findById(req.params.id);
+    if (!member) {
+      return res.status(404).json({ error: 'Member not found.' });
+    }
+
+    member.verificationToken = generateVerificationToken();
+    await member.save();
+
+    const verificationUrl = buildVerificationUrl(req, member.verificationToken);
+    const qrDataUrl = await QRCode.toDataURL(verificationUrl, {
+      width: 600,
+      margin: 2,
+      errorCorrectionLevel: 'H',
+      color: {
+        dark: '#06452F',
+        light: '#FFFFFF',
+      },
+    });
+
+    res.json({
+      message: 'QR code regenerated. The previous QR code is no longer valid.',
+      memberId: member.memberId,
+      verificationUrl,
+      qrDataUrl,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+module.exports = router;

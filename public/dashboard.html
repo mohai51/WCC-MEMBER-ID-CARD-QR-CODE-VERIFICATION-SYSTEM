@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard | We Can Change (WCC)</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <div class="admin-shell">
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <!-- Place official WCC logo image at /assets/wcc-logo.png and replace this placeholder -->
+        <div class="wcc-logo-slot sm" aria-label="Official WCC Logo Placeholder">WCC<br />LOGO</div>
+        <div>
+          <h2 class="sidebar-brand-title">WCC Admin</h2>
+          <p class="sidebar-brand-sub">ID Verification System</p>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Admin Navigation">
+        <a href="/dashboard.html" class="nav-link active">Dashboard</a>
+        <a href="/members.html" class="nav-link">All Members</a>
+        <a href="/add-member.html" class="nav-link">Add New Member</a>
+        <a href="/qr-management.html" class="nav-link">QR Code Management</a>
+        <button type="button" id="logoutBtn" class="nav-link nav-link-logout">Logout</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        We Can Change (WCC), Bangladesh
+      </div>
+    </aside>
+
+    <div class="admin-main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Open menu">&#9776;</button>
+          <h1 class="page-title">Dashboard Overview</h1>
+        </div>
+        <div class="topbar-right">
+          <span id="adminEmailDisplay" class="admin-email-pill">Admin</span>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <div id="dashboardAlert" class="alert alert-error hidden"></div>
+
+        <section class="stats-grid" aria-label="Member Statistics">
+          <div class="stat-card">
+            <div class="stat-label">Total Members</div>
+            <div id="statTotal" class="stat-value">0</div>
+            <div class="stat-sub">All registered WCC members</div>
+          </div>
+
+          <div class="stat-card stat-gold">
+            <div class="stat-label">Active Members</div>
+            <div id="statActive" class="stat-value">0</div>
+            <div class="stat-sub">Valid &amp; verified IDs</div>
+          </div>
+
+          <div class="stat-card stat-muted">
+            <div class="stat-label">Inactive Members</div>
+            <div id="statInactive" class="stat-value">0</div>
+            <div class="stat-sub">Deactivated by admin</div>
+          </div>
+
+          <div class="stat-card stat-danger">
+            <div class="stat-label">Expired Members</div>
+            <div id="statExpired" class="stat-value">0</div>
+            <div class="stat-sub">Past ID expiry date</div>
+          </div>
+        </section>
+
+        <section class="quick-actions">
+          <a href="/add-member.html" class="btn btn-primary">+ Register New Member</a>
+          <a href="/members.html" class="btn btn-secondary">Manage All Members</a>
+          <a href="/qr-management.html" class="btn btn-gold">QR Code Management</a>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Recently Registered Members</h2>
+            <a href="/members.html" class="btn btn-secondary btn-sm">View All</a>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Photo</th>
+                  <th>Full Name</th>
+                  <th>Member ID</th>
+                  <th>Designation</th>
+                  <th>Blood Group</th>
+                  <th>Status</th>
+                  <th>Issue Date</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="recentMembersBody">
+                <tr>
+                  <td colspan="8" class="loading-text">Loading recent members...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/auth.js"></script>
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>

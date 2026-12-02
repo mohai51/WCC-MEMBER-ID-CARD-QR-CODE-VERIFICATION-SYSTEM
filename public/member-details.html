@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Member Profile Details | We Can Change (WCC)</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <div class="admin-shell">
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="wcc-logo-slot sm" aria-label="Official WCC Logo Placeholder">WCC<br />LOGO</div>
+        <div>
+          <h2 class="sidebar-brand-title">WCC Admin</h2>
+          <p class="sidebar-brand-sub">ID Verification System</p>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Admin Navigation">
+        <a href="/dashboard.html" class="nav-link">Dashboard</a>
+        <a href="/members.html" class="nav-link active">All Members</a>
+        <a href="/add-member.html" class="nav-link">Add New Member</a>
+        <a href="/qr-management.html" class="nav-link">QR Code Management</a>
+        <button type="button" id="logoutBtn" class="nav-link nav-link-logout">Logout</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        We Can Change (WCC), Bangladesh
+      </div>
+    </aside>
+
+    <div class="admin-main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Open menu">&#9776;</button>
+          <h1 class="page-title">Member Profile Details</h1>
+        </div>
+        <div class="topbar-right">
+          <span id="adminEmailDisplay" class="admin-email-pill">Admin</span>
+          <a href="/members.html" class="btn btn-secondary btn-sm">All Members</a>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <div id="detailsAlert" class="alert hidden"></div>
+        <div id="detailsLoading" class="panel panel-body loading-text">Loading member profile...</div>
+
+        <div id="detailsContainer" class="details-grid hidden">
+          <section class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Member Information</h2>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <a id="editMemberLink" href="#" class="btn btn-primary btn-sm">Edit Information</a>
+                <button type="button" id="toggleStatusBtn" class="btn btn-secondary btn-sm"></button>
+                <button type="button" id="deleteMemberBtn" class="btn btn-outline-danger btn-sm">Delete</button>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div class="profile-header-block">
+                <div id="profilePhotoBox" class="profile-photo-lg"></div>
+                <div>
+                  <h3 id="detailFullName" style="margin: 0 0 4px; font-size: 1.35rem;"></h3>
+                  <p id="detailDesignation" style="margin: 0 0 8px; color: var(--wcc-green); font-weight: 600;"></p>
+                  <span id="detailStatusBadge"></span>
+                </div>
+              </div>
+
+              <div class="detail-fields">
+                <div class="detail-field">
+                  <div class="detail-field-label">Member ID</div>
+                  <div id="detailMemberId" class="detail-field-value"></div>
+                </div>
+                <div class="detail-field">
+                  <div class="detail-field-label">Blood Group</div>
+                  <div id="detailBloodGroup" class="detail-field-value"></div>
+                </div>
+                <div class="detail-field">
+                  <div class="detail-field-label">Mobile Number</div>
+                  <div id="detailMobile" class="detail-field-value"></div>
+                </div>
+                <div class="detail-field">
+                  <div class="detail-field-label">Gmail Address</div>
+                  <div id="detailEmail" class="detail-field-value"></div>
+                </div>
+                <div class="detail-field">
+                  <div class="detail-field-label">Issue Date</div>
+                  <div id="detailIssueDate" class="detail-field-value"></div>
+                </div>
+                <div class="detail-field">
+                  <div class="detail-field-label">Expiry Date</div>
+                  <div id="detailExpiryDate" class="detail-field-value"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <aside class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Verification QR Code</h2>
+            </div>
+            <div class="panel-body qr-card-box">
+              <div class="qr-image-frame">
+                <img id="detailQrImage" src="" alt="Member Verification QR Code" />
+              </div>
+              <div style="width: 100%; text-align: left;">
+                <div class="detail-field-label" style="margin-bottom: 4px;">Verification URL</div>
+                <div id="detailVerifyUrl" class="verify-url-box"></div>
+              </div>
+              <div class="qr-btn-group">
+                <a id="downloadQrPngBtn" href="#" class="btn btn-primary btn-block">Download QR Code (PNG)</a>
+                <button type="button" id="copyVerifyUrlBtn" class="btn btn-secondary btn-block">Copy Verification URL</button>
+                <a id="openPublicVerifyBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-block">Open Public Verification Page</a>
+                <button type="button" id="regenerateQrBtn" class="btn btn-outline-danger btn-block">Regenerate QR Code</button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmActionModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmActionTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="confirmActionTitle">Confirm Action</h3>
+        <button type="button" id="closeConfirmModalBtn" class="modal-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmActionMessage" style="margin: 0;"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="cancelConfirmBtn" class="btn btn-secondary btn-sm">Cancel</button>
+        <button type="button" id="proceedConfirmBtn" class="btn btn-danger btn-sm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/auth.js"></script>
+  <script src="/js/member-details.js"></script>
+</body>
+</html>

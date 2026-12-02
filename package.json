@@ -1,0 +1,31 @@
+{
+  "name": "wcc-id-verification",
+  "version": "1.0.0",
+  "description": "WCC Member ID Card & QR Code Verification System for We Can Change (WCC), Bangladesh",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed:admin": "node scripts/createAdmin.js"
+  },
+  "keywords": [
+    "wcc",
+    "id-verification",
+    "qr-code",
+    "express",
+    "mongodb"
+  ],
+  "license": "ISC",
+  "dependencies": {
+    "bcrypt": "^5.1.1",
+    "connect-mongo": "^5.1.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "express-session": "^1.18.1",
+    "helmet": "^8.0.0",
+    "mongoose": "^8.12.1",
+    "multer": "^2.5.0",
+    "qrcode": "^1.5.4"
+  }
+}

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WCC Member ID Verification | We Can Change (WCC)</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body class="public-page">
+  <header class="public-topbar">
+    <div class="public-topbar-inner">
+      <div class="public-brand">
+        <!-- Place official WCC logo image at /assets/wcc-logo.png and replace this placeholder -->
+        <div class="wcc-logo-slot sm" aria-label="Official WCC Logo Placeholder">WCC<br />LOGO</div>
+        <div class="public-brand-text">
+          <h1 class="public-brand-title">We Can Change (WCC)</h1>
+          <p class="public-brand-tagline">মানুষের জন্য, সমাজের জন্য, পরিবর্তনের জন্য।</p>
+        </div>
+      </div>
+      <a href="/admin-login.html" class="btn btn-gold btn-sm">Admin Portal</a>
+    </div>
+  </header>
+
+  <main class="public-main">
+    <section class="public-card">
+      <div class="public-card-header">
+        <div class="wcc-logo-slot" aria-label="Official WCC Logo Placeholder">WCC<br />LOGO</div>
+        <div>
+          <h2>Official Member ID Verification</h2>
+          <p>We Can Change (WCC), Bangladesh</p>
+        </div>
+      </div>
+      <div class="public-card-body">
+        <p style="margin-top: 0; color: var(--wcc-muted);">
+          Scan the QR code printed on an official WCC Member ID Card using your phone camera to instantly verify membership status.
+        </p>
+
+        <form id="manualVerifyForm" novalidate>
+          <div class="form-group">
+            <label for="tokenInput" class="form-label">Have a verification link or token?</label>
+            <input
+              type="text"
+              id="tokenInput"
+              class="form-control"
+              placeholder="Paste verification URL or token"
+              required
+            />
+            <span class="form-help">Example: https://yourdomain.com/verify/token or the token string.</span>
+          </div>
+          <div id="homeAlert" class="alert alert-error hidden"></div>
+          <button type="submit" class="btn btn-primary btn-block">Verify Member ID</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="public-footer">
+    &copy; We Can Change (WCC), Bangladesh &mdash; Official ID Verification System
+  </footer>
+
+  <script src="/js/home.js"></script>
+</body>
+</html>

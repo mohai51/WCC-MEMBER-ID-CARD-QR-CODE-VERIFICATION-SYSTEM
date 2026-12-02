@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Add New Member | We Can Change (WCC)</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <div class="admin-shell">
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="wcc-logo-slot sm" aria-label="Official WCC Logo Placeholder">WCC<br />LOGO</div>
+        <div>
+          <h2 class="sidebar-brand-title">WCC Admin</h2>
+          <p class="sidebar-brand-sub">ID Verification System</p>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Admin Navigation">
+        <a href="/dashboard.html" class="nav-link">Dashboard</a>
+        <a href="/members.html" class="nav-link">All Members</a>
+        <a href="/add-member.html" class="nav-link active">Add New Member</a>
+        <a href="/qr-management.html" class="nav-link">QR Code Management</a>
+        <button type="button" id="logoutBtn" class="nav-link nav-link-logout">Logout</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        We Can Change (WCC), Bangladesh
+      </div>
+    </aside>
+
+    <div class="admin-main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Open menu">&#9776;</button>
+          <h1 id="formPageTitle" class="page-title">Register New Member</h1>
+        </div>
+        <div class="topbar-right">
+          <span id="adminEmailDisplay" class="admin-email-pill">Admin</span>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <section class="panel" style="max-width: 900px; margin: 0 auto;">
+          <div class="panel-header">
+            <h2 id="formCardTitle" class="panel-title">Member Registration Form</h2>
+            <a href="/members.html" class="btn btn-secondary btn-sm">Back to All Members</a>
+          </div>
+
+          <div class="panel-body">
+            <div id="formAlert" class="alert hidden"></div>
+
+            <form id="memberForm" novalidate>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="fullName" class="form-label">Full Name <span class="required-star">*</span></label>
+                  <input type="text" id="fullName" name="fullName" class="form-control" placeholder="e.g., Md. Rahim Uddin" required />
+                </div>
+
+                <div class="form-group">
+                  <label for="mobileNumber" class="form-label">Mobile Number <span class="required-star">*</span></label>
+                  <input type="tel" id="mobileNumber" name="mobileNumber" class="form-control" placeholder="e.g., 01712345678" required />
+                </div>
+
+                <div class="form-group">
+                  <label for="bloodGroup" class="form-label">Blood Group <span class="required-star">*</span></label>
+                  <select id="bloodGroup" name="bloodGroup" class="form-control" required>
+                    <option value="">Select Blood Group</option>
+                    <option value="A+">A+</option>
+                    <option value="A-">A-</option>
+                    <option value="B+">B+</option>
+                    <option value="B-">B-</option>
+                    <option value="AB+">AB+</option>
+                    <option value="AB-">AB-</option>
+                    <option value="O+">O+</option>
+                    <option value="O-">O-</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="email" class="form-label">Gmail Address <span class="required-star">*</span></label>
+                  <input type="email" id="email" name="email" class="form-control" placeholder="member@gmail.com" required />
+                </div>
+
+                <div class="form-group">
+                  <label for="memberId" class="form-label">Member ID <span class="required-star">*</span></label>
+                  <input type="text" id="memberId" name="memberId" class="form-control" placeholder="e.g., WCC-2026-001" required />
+                </div>
+
+                <div class="form-group">
+                  <label for="designationSelect" class="form-label">Designation <span class="required-star">*</span></label>
+                  <select id="designationSelect" class="form-control" required>
+                    <option value="">Select Designation</option>
+                    <option value="Chairman">Chairman</option>
+                    <option value="Vice Chairman">Vice Chairman</option>
+                    <option value="General Secretary">General Secretary</option>
+                    <option value="Joint Secretary">Joint Secretary</option>
+                    <option value="Executive Member">Executive Member</option>
+                    <option value="Coordinator">Coordinator</option>
+                    <option value="Volunteer">Volunteer</option>
+                    <option value="Doctor">Doctor</option>
+                    <option value="Admin">Admin</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+
+                <div id="customDesignationGroup" class="form-group full-width hidden">
+                  <label for="customDesignation" class="form-label">Specify Custom Designation <span class="required-star">*</span></label>
+                  <input type="text" id="customDesignation" class="form-control" placeholder="Enter custom designation" />
+                </div>
+
+                <div class="form-group">
+                  <label for="issueDate" class="form-label">Issue Date <span class="required-star">*</span></label>
+                  <input type="date" id="issueDate" name="issueDate" class="form-control" required />
+                </div>
+
+                <div class="form-group">
+                  <label for="expiryDate" class="form-label">Expiry Date (Optional)</label>
+                  <input type="date" id="expiryDate" name="expiryDate" class="form-control" />
+                  <span class="form-help">Leave empty if the ID has no predefined expiry date.</span>
+                </div>
+
+                <div class="form-group">
+                  <label for="status" class="form-label">Membership Status <span class="required-star">*</span></label>
+                  <select id="status" name="status" class="form-control" required>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                  </select>
+                </div>
+
+                <div class="form-group full-width">
+                  <label for="profilePhoto" class="form-label">Profile Photo (Optional)</label>
+                  <div class="photo-upload-box">
+                    <div id="photoPreviewBox" class="photo-preview">No Photo</div>
+                    <div style="flex: 1; min-width: 220px;">
+                      <input
+                        type="file"
+                        id="profilePhoto"
+                        name="profilePhoto"
+                        class="form-control"
+                        accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                      />
+                      <span class="form-help">Allowed formats: JPG, JPEG, PNG, WebP. Maximum size: 2 MB.</span>
+                      <div id="removePhotoWrap" class="hidden" style="margin-top: 8px;">
+                        <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; cursor: pointer;">
+                          <input type="checkbox" id="removePhotoCheckbox" />
+                          Remove current profile photo
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <a href="/members.html" class="btn btn-secondary">Cancel</a>
+                <button type="submit" id="submitMemberBtn" class="btn btn-primary">Register Member &amp; Generate QR</button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/auth.js"></script>
+  <script src="/js/add-member.js"></script>
+</body>
+</html>
