@@ -7,7 +7,23 @@
   },
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/api/(.*)",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/verify/(.*)",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/verify",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/admin",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/admin/login",
       "destination": "/api/index.js"
     }
   ]

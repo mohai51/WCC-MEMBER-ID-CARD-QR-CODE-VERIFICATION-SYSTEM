@@ -18,7 +18,7 @@ async function connectDB() {
   if (!cached.promise) {
     cached.promise = mongoose
       .connect(uri, {
-        serverSelectionTimeoutMS: 10000,
+        serverSelectionTimeoutMS: process.env.VERCEL ? 5000 : 10000,
       })
       .then((mongooseInstance) => {
         console.log('Connected to MongoDB');

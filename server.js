@@ -1,5 +1,6 @@
 require('dotenv').config();
 const crypto = require('crypto');
+const fs = require('fs');
 const path = require('path');
 const express = require('express');
 const session = require('express-session');
@@ -151,23 +152,38 @@ function createApp(options = {}) {
 
   app.get('/admin/login', (_req, res) => res.redirect('/admin-login.html'));
 
+  function sendPublicHtml(res, filename) {
+    const candidates = [
+      path.join(__dirname, 'public', filename),
+      path.join(process.cwd(), 'public', filename),
+    ];
+    for (const filePath of candidates) {
+      if (fs.existsSync(filePath)) {
+        return res.sendFile(filePath);
+      }
+    }
+    return res.status(404).send('Page not found');
+  }
+
   // Public verification page route
   app.get('/verify/:token', (_req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'verify.html'));
+    sendPublicHtml(res, 'verify.html');
   });
   app.get('/verify', (_req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'verify.html'));
+    sendPublicHtml(res, 'verify.html');
   });
 
   // Uploaded member photos (local / non-serverless deployments)
-  app.use(
-    '/uploads',
-    express.static(UPLOAD_DIR, {
-      dotfiles: 'deny',
-      index: false,
-      maxAge: '1d',
-    })
-  );
+  if (!process.env.VERCEL) {
+    app.use(
+      '/uploads',
+      express.static(UPLOAD_DIR, {
+        dotfiles: 'deny',
+        index: false,
+        maxAge: '1d',
+      })
+    );
+  }
 
   // Static frontend assets
   app.use(express.static(path.join(__dirname, 'public')));

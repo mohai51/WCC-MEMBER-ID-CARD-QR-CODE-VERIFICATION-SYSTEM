@@ -1,11 +1,5 @@
 require('dotenv').config();
-const bcrypt = (() => {
-  try {
-    return require('bcrypt');
-  } catch (_err) {
-    return require('bcryptjs');
-  }
-})();
+const bcrypt = require('bcryptjs');
 const mongoose = require('mongoose');
 const connectDB = require('../config/db');
 const Admin = require('../models/Admin');

@@ -1,11 +1,5 @@
 const express = require('express');
-const bcrypt = (() => {
-  try {
-    return require('bcrypt');
-  } catch (_err) {
-    return require('bcryptjs');
-  }
-})();
+const bcrypt = require('bcryptjs');
 const rateLimit = require('express-rate-limit');
 const Admin = require('../models/Admin');
 const { requireAdmin } = require('../middleware/authMiddleware');
