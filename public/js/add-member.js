@@ -139,13 +139,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  // Default Issue Date to today on registration
+  const FIXED_EXPIRY_DATE = '2031-12-31';
+  const DEFAULT_DESIGNATION = 'General Member';
+
+  // Default Issue Date to today and fixed Expiry Date on registration
   if (!isEditMode) {
     const today = new Date();
     const yyyy = today.getFullYear();
     const mm = String(today.getMonth() + 1).padStart(2, '0');
     const dd = String(today.getDate()).padStart(2, '0');
     issueDateInput.value = `${yyyy}-${mm}-${dd}`;
+    expiryDateInput.value = FIXED_EXPIRY_DATE;
+    designationInput.value = DEFAULT_DESIGNATION;
   } else {
     document.getElementById('formPageTitle').textContent = 'Edit Member';
     document.getElementById('formCardTitle').textContent = 'Update Member Information';
@@ -161,10 +166,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       emailInput.value = m.email || '';
       memberIdInput.value = m.memberId || '';
       issueDateInput.value = toInputDate(m.issueDate);
-      expiryDateInput.value = toInputDate(m.expiryDate);
+      expiryDateInput.value = FIXED_EXPIRY_DATE;
       statusSelect.value = m.status || 'active';
 
-      designationInput.value = m.designation || '';
+      designationInput.value = m.designation || DEFAULT_DESIGNATION;
 
       if (m.profilePhoto) {
         renderPhotoPreview(m.profilePhoto);
@@ -182,7 +187,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const bloodGroup = bloodGroupSelect.value;
     const email = emailInput.value.trim();
     const memberId = memberIdInput.value.trim();
-    const designation = designationInput.value.trim();
+    const designation = designationInput.value.trim() || DEFAULT_DESIGNATION;
     const issueDate = issueDateInput.value;
     const expiryDate = expiryDateInput.value;
 
@@ -217,7 +222,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
 
-    const designationValue = designationInput.value.trim();
+    const designationValue = designationInput.value.trim() || DEFAULT_DESIGNATION;
 
     const formData = new FormData();
     formData.append('fullName', fullNameInput.value.trim());
@@ -227,7 +232,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     formData.append('memberId', memberIdInput.value.trim().toUpperCase());
     formData.append('designation', designationValue);
     formData.append('issueDate', issueDateInput.value);
-    formData.append('expiryDate', expiryDateInput.value || '');
+    formData.append('expiryDate', FIXED_EXPIRY_DATE);
     formData.append('status', statusSelect.value);
 
     if (profilePhotoInput.files[0]) {

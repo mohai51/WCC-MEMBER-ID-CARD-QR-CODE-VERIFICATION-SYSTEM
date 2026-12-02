@@ -103,7 +103,10 @@ function validateMemberInput(body) {
   const bloodGroup = typeof body.bloodGroup === 'string' ? body.bloodGroup.trim() : '';
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
   const memberId = typeof body.memberId === 'string' ? body.memberId.trim().toUpperCase() : '';
-  const designation = typeof body.designation === 'string' ? body.designation.trim() : '';
+  const designation =
+    typeof body.designation === 'string' && body.designation.trim()
+      ? body.designation.trim()
+      : 'General Member';
   const status = typeof body.status === 'string' ? body.status.trim().toLowerCase() : 'active';
   const issueDateRaw = typeof body.issueDate === 'string' ? body.issueDate.trim() : '';
   const expiryDateRaw = typeof body.expiryDate === 'string' ? body.expiryDate.trim() : '';
@@ -142,7 +145,7 @@ function validateMemberInput(body) {
     errors.push('Please provide a valid issue date.');
   }
 
-  let expiryDate = null;
+  let expiryDate = new Date(Date.UTC(2031, 11, 31));
   if (expiryDateRaw) {
     expiryDate = parseDateInput(expiryDateRaw);
     if (!expiryDate) {

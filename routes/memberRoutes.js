@@ -389,9 +389,20 @@ router.get('/:id/qrcode', async (req, res, next) => {
         },
       });
 
-      const safeFilename = `${member.memberId.replace(/[^A-Za-z0-9_-]/g, '_')}-qr.png`;
+      const rawName = (member.fullName || member.memberId || 'member').trim();
+      const cleanName =
+        rawName
+          .replace(/[<>:"/\\|?*\x00-\x1F]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim() || 'member';
+      const asciiFallback =
+        cleanName.replace(/[^\x20-\x7E]/g, '').replace(/"/g, '').trim() || 'member';
+
       res.setHeader('Content-Type', 'image/png');
-      res.setHeader('Content-Disposition', `attachment; filename="${safeFilename}"`);
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="${asciiFallback}-qr.png"; filename*=UTF-8''${encodeURIComponent(`${cleanName}-qr.png`)}`
+      );
       return res.send(pngBuffer);
     }
 

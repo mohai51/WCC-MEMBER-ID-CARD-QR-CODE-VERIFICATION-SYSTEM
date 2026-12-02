@@ -100,10 +100,12 @@
                     name="designation"
                     list="designationSuggestions"
                     class="form-control"
-                    placeholder="Type any designation (e.g., Coordinator, Volunteer)"
+                    value="General Member"
+                    placeholder="Type any designation (default: General Member)"
                     required
                   />
                   <datalist id="designationSuggestions">
+                    <option value="General Member"></option>
                     <option value="Chairman"></option>
                     <option value="Vice Chairman"></option>
                     <option value="General Secretary"></option>
@@ -122,9 +124,9 @@
                 </div>
 
                 <div class="form-group">
-                  <label for="expiryDate" class="form-label">Expiry Date (Optional)</label>
-                  <input type="date" id="expiryDate" name="expiryDate" class="form-control" />
-                  <span class="form-help">Leave empty if the ID has no predefined expiry date.</span>
+                  <label for="expiryDate" class="form-label">Expiry Date (Fixed)</label>
+                  <input type="date" id="expiryDate" name="expiryDate" class="form-control" value="2031-12-31" readonly />
+                  <span class="form-help">Fixed system expiry date: 31 Dec 2031 (12-31-2031).</span>
                 </div>
 
                 <div class="form-group">
