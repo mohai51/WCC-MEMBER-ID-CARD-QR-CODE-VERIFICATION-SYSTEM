@@ -4,7 +4,8 @@ const crypto = require('crypto');
 const multer = require('multer');
 
 const UPLOAD_DIR = path.join(__dirname, '..', 'uploads');
-const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
+const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB for direct file upload
+const MAX_REMOTE_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB for Google Drive / URL fetch
 
 const ALLOWED_MIME_TO_EXT = {
   'image/jpeg': ['.jpg', '.jpeg'],
@@ -30,11 +31,13 @@ const upload = multer({
   fileFilter,
 });
 
-function hasValidImageSignature(buf) {
-  if (!buf || buf.length < 4) return false;
+function detectImageFormat(buf) {
+  if (!buf || buf.length < 4) return null;
 
   // JPEG: FF D8 FF
-  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return true;
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    return { mimetype: 'image/jpeg', ext: '.jpg' };
+  }
   // PNG: 89 50 4E 47 0D 0A 1A 0A
   if (
     buf.length >= 8 &&
@@ -47,7 +50,7 @@ function hasValidImageSignature(buf) {
     buf[6] === 0x1a &&
     buf[7] === 0x0a
   ) {
-    return true;
+    return { mimetype: 'image/png', ext: '.png' };
   }
   // WebP: RIFF....WEBP
   if (
@@ -55,9 +58,136 @@ function hasValidImageSignature(buf) {
     buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
     buf.subarray(8, 12).toString('ascii') === 'WEBP'
   ) {
+    return { mimetype: 'image/webp', ext: '.webp' };
+  }
+  return null;
+}
+
+function isBlockedHostname(hostname) {
+  const host = (hostname || '').toLowerCase();
+  if (!host) return true;
+  if (
+    host === 'localhost' ||
+    host === '::1' ||
+    host === '[::1]' ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal')
+  ) {
     return true;
   }
+  if (/^(127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(host)) return true;
+  const match172 = /^172\.(\d+)\./.exec(host);
+  if (match172 && Number(match172[1]) >= 16 && Number(match172[1]) <= 31) return true;
   return false;
+}
+
+function extractGoogleDriveFileId(urlObj) {
+  const host = urlObj.hostname.toLowerCase();
+  if (!['drive.google.com', 'docs.google.com', 'drive.usercontent.google.com'].includes(host)) {
+    return null;
+  }
+
+  const filePathMatch = /\/file\/d\/([A-Za-z0-9_-]+)/.exec(urlObj.pathname);
+  if (filePathMatch) return filePathMatch[1];
+
+  const idParam = urlObj.searchParams.get('id');
+  if (idParam && /^[A-Za-z0-9_-]{10,}$/.test(idParam)) return idParam;
+
+  return null;
+}
+
+async function downloadAndValidateImage(targetUrl) {
+  const res = await fetch(targetUrl, {
+    redirect: 'follow',
+    signal: AbortSignal.timeout(10000),
+    headers: {
+      'User-Agent': 'WCC-ID-Verification/1.0',
+      Accept: 'image/*,*/*;q=0.8',
+    },
+  });
+
+  if (!res.ok) {
+    return null;
+  }
+
+  const contentLength = Number(res.headers.get('content-length') || 0);
+  if (contentLength > MAX_REMOTE_IMAGE_SIZE) {
+    const err = new Error('Remote image is too large (maximum 5 MB).');
+    err.status = 400;
+    throw err;
+  }
+
+  const arrayBuffer = await res.arrayBuffer();
+  const buffer = Buffer.from(arrayBuffer);
+
+  if (buffer.length > MAX_REMOTE_IMAGE_SIZE) {
+    const err = new Error('Remote image is too large (maximum 5 MB).');
+    err.status = 400;
+    throw err;
+  }
+
+  const detected = detectImageFormat(buffer);
+  if (!detected) {
+    return null;
+  }
+
+  return {
+    buffer,
+    mimetype: detected.mimetype,
+    originalname: `drive-photo${detected.ext}`,
+  };
+}
+
+async function fetchImageFromUrl(rawUrl) {
+  if (typeof rawUrl !== 'string' || !rawUrl.trim()) {
+    const err = new Error('Please provide a valid image or Google Drive URL.');
+    err.status = 400;
+    throw err;
+  }
+
+  let parsed;
+  try {
+    parsed = new URL(rawUrl.trim());
+  } catch (_err) {
+    const err = new Error('Invalid photo URL format.');
+    err.status = 400;
+    throw err;
+  }
+
+  if (!['http:', 'https:'].includes(parsed.protocol)) {
+    const err = new Error('Photo URL must start with http:// or https://');
+    err.status = 400;
+    throw err;
+  }
+
+  if (isBlockedHostname(parsed.hostname)) {
+    const err = new Error('Local or private network URLs are not allowed.');
+    err.status = 400;
+    throw err;
+  }
+
+  const driveFileId = extractGoogleDriveFileId(parsed);
+  const candidates = driveFileId
+    ? [
+        `https://drive.google.com/uc?export=download&id=${encodeURIComponent(driveFileId)}`,
+        `https://drive.google.com/thumbnail?id=${encodeURIComponent(driveFileId)}&sz=w1000`,
+      ]
+    : [parsed.toString()];
+
+  for (const candidateUrl of candidates) {
+    const file = await downloadAndValidateImage(candidateUrl);
+    if (file) {
+      return file;
+    }
+  }
+
+  const err = new Error(
+    driveFileId
+      ? 'Could not fetch an image from this Google Drive link. Make sure sharing is set to "Anyone with the link" and the file is a JPG, PNG, or WebP image.'
+      : 'Could not fetch a valid JPG, PNG, or WebP image from that URL.'
+  );
+  err.status = 400;
+  throw err;
 }
 
 function handleProfilePhotoUpload(req, res, next) {
@@ -69,7 +199,7 @@ function handleProfilePhotoUpload(req, res, next) {
       return res.status(err.status || 400).json({ error: err.message || 'Invalid file upload.' });
     }
 
-    if (req.file && !hasValidImageSignature(req.file.buffer)) {
+    if (req.file && !detectImageFormat(req.file.buffer)) {
       return res.status(400).json({ error: 'Uploaded file is not a valid JPG, PNG, or WebP image.' });
     }
 
@@ -112,6 +242,7 @@ function deleteUploadedFile(photoUrl) {
 module.exports = {
   UPLOAD_DIR,
   handleProfilePhotoUpload,
+  fetchImageFromUrl,
   persistUploadedImage,
   deleteUploadedFile,
 };

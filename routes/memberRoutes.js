@@ -5,6 +5,7 @@ const Member = require('../models/Member');
 const { requireAdmin } = require('../middleware/authMiddleware');
 const {
   handleProfilePhotoUpload,
+  fetchImageFromUrl,
   persistUploadedImage,
   deleteUploadedFile,
 } = require('../middleware/uploadMiddleware');
@@ -39,6 +40,18 @@ function formatAdminMember(memberDoc) {
     createdAt: m.createdAt,
     updatedAt: m.updatedAt,
   };
+}
+
+async function resolveMemberPhoto(req) {
+  if (req.file) {
+    return persistUploadedImage(req.file);
+  }
+  const photoUrl = typeof req.body.profilePhotoUrl === 'string' ? req.body.profilePhotoUrl.trim() : '';
+  if (!photoUrl) return null;
+
+  const fetched = await fetchImageFromUrl(photoUrl);
+  // Store fetched Drive/URL images as Data URI so they work seamlessly across local & Vercel
+  return `data:${fetched.mimetype};base64,${fetched.buffer.toString('base64')}`;
 }
 
 // GET /api/admin/members
@@ -130,8 +143,8 @@ router.post('/', handleProfilePhotoUpload, async (req, res, next) => {
       return res.status(409).json({ error: 'A member with this email address already exists.' });
     }
 
-    if (req.file) {
-      uploadedFilePath = persistUploadedImage(req.file);
+    if (req.file || (typeof req.body.profilePhotoUrl === 'string' && req.body.profilePhotoUrl.trim())) {
+      uploadedFilePath = await resolveMemberPhoto(req);
     }
 
     const verificationToken = generateVerificationToken();
@@ -168,6 +181,20 @@ router.post('/', handleProfilePhotoUpload, async (req, res, next) => {
       return res.status(409).json({ error: 'Duplicate member information detected.' });
     }
     next(err);
+  }
+});
+
+// POST /api/admin/members/fetch-photo (Preview Google Drive / remote image URL)
+router.post('/fetch-photo', async (req, res) => {
+  try {
+    const url = typeof req.body.url === 'string' ? req.body.url.trim() : '';
+    const fetched = await fetchImageFromUrl(url);
+    const previewDataUrl = `data:${fetched.mimetype};base64,${fetched.buffer.toString('base64')}`;
+    return res.json({ previewDataUrl, mimetype: fetched.mimetype });
+  } catch (err) {
+    return res.status(err.status || 400).json({
+      error: err.message || 'Unable to fetch image from that URL.',
+    });
   }
 });
 
@@ -249,8 +276,8 @@ router.put('/:id', handleProfilePhotoUpload, async (req, res, next) => {
 
     const previousPhoto = member.profilePhoto;
 
-    if (req.file) {
-      newUploadedPhoto = persistUploadedImage(req.file);
+    if (req.file || (typeof req.body.profilePhotoUrl === 'string' && req.body.profilePhotoUrl.trim())) {
+      newUploadedPhoto = await resolveMemberPhoto(req);
     }
 
     member.fullName = data.fullName;
@@ -316,6 +343,20 @@ router.delete('/:id', async (req, res, next) => {
     res.json({ message: 'Member deleted successfully.' });
   } catch (err) {
     next(err);
+  }
+});
+
+// POST /api/admin/members/fetch-photo (Preview Google Drive / remote image URL)
+router.post('/fetch-photo', async (req, res) => {
+  try {
+    const url = typeof req.body.url === 'string' ? req.body.url.trim() : '';
+    const fetched = await fetchImageFromUrl(url);
+    const previewDataUrl = `data:${fetched.mimetype};base64,${fetched.buffer.toString('base64')}`;
+    return res.json({ previewDataUrl, mimetype: fetched.mimetype });
+  } catch (err) {
+    return res.status(err.status || 400).json({
+      error: err.message || 'Unable to fetch image from that URL.',
+    });
   }
 });
 

@@ -23,6 +23,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const issueDateInput = document.getElementById('issueDate');
   const expiryDateInput = document.getElementById('expiryDate');
   const statusSelect = document.getElementById('status');
+  const profilePhotoUrlInput = document.getElementById('profilePhotoUrl');
+  const fetchPhotoBtn = document.getElementById('fetchPhotoBtn');
   const profilePhotoInput = document.getElementById('profilePhoto');
   const photoPreviewBox = document.getElementById('photoPreviewBox');
   const removePhotoWrap = document.getElementById('removePhotoWrap');
@@ -64,10 +66,55 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   designationSelect.addEventListener('change', updateCustomDesignationVisibility);
 
+  async function previewPhotoFromUrl() {
+    const url = profilePhotoUrlInput ? profilePhotoUrlInput.value.trim() : '';
+    if (!url) return;
+    hideAlert(alertEl);
+
+    if (fetchPhotoBtn) {
+      fetchPhotoBtn.disabled = true;
+      fetchPhotoBtn.textContent = 'Fetching...';
+    }
+    photoPreviewBox.textContent = 'Fetching...';
+
+    try {
+      const data = await apiFetch('/api/admin/members/fetch-photo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url }),
+      });
+      profilePhotoInput.value = '';
+      if (removePhotoCheckbox) removePhotoCheckbox.checked = false;
+      renderPhotoPreview(data.previewDataUrl);
+    } catch (err) {
+      renderPhotoPreview(null);
+      showAlert(alertEl, err.message || 'Could not fetch image from that link.', 'error');
+    } finally {
+      if (fetchPhotoBtn) {
+        fetchPhotoBtn.disabled = false;
+        fetchPhotoBtn.textContent = 'Fetch & Preview';
+      }
+    }
+  }
+
+  if (fetchPhotoBtn) {
+    fetchPhotoBtn.addEventListener('click', previewPhotoFromUrl);
+  }
+
+  if (profilePhotoUrlInput) {
+    profilePhotoUrlInput.addEventListener('paste', () => {
+      setTimeout(previewPhotoFromUrl, 50);
+    });
+  }
+
   profilePhotoInput.addEventListener('change', () => {
     hideAlert(alertEl);
     const file = profilePhotoInput.files[0];
     if (!file) return;
+
+    if (profilePhotoUrlInput) {
+      profilePhotoUrlInput.value = '';
+    }
 
     const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
     if (!validTypes.includes(file.type)) {
@@ -95,6 +142,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     removePhotoCheckbox.addEventListener('change', () => {
       if (removePhotoCheckbox.checked) {
         profilePhotoInput.value = '';
+        if (profilePhotoUrlInput) profilePhotoUrlInput.value = '';
         renderPhotoPreview(null);
       }
     });
@@ -205,6 +253,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (profilePhotoInput.files[0]) {
       formData.append('profilePhoto', profilePhotoInput.files[0]);
+    } else if (profilePhotoUrlInput && profilePhotoUrlInput.value.trim()) {
+      formData.append('profilePhotoUrl', profilePhotoUrlInput.value.trim());
     } else if (isEditMode && removePhotoCheckbox.checked) {
       formData.append('removePhoto', 'true');
     }

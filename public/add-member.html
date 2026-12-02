@@ -134,10 +134,28 @@
                 </div>
 
                 <div class="form-group full-width">
-                  <label for="profilePhoto" class="form-label">Profile Photo (Optional)</label>
+                  <label for="profilePhotoUrl" class="form-label">Profile Photo (Google Drive Link or Upload)</label>
                   <div class="photo-upload-box">
                     <div id="photoPreviewBox" class="photo-preview">No Photo</div>
                     <div style="flex: 1; min-width: 220px;">
+                      <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
+                        <input
+                          type="url"
+                          id="profilePhotoUrl"
+                          name="profilePhotoUrl"
+                          class="form-control"
+                          style="flex: 1; min-width: 200px;"
+                          placeholder="Paste Google Drive image link (https://drive.google.com/file/d/...)"
+                        />
+                        <button type="button" id="fetchPhotoBtn" class="btn btn-secondary btn-sm">Fetch &amp; Preview</button>
+                      </div>
+                      <span class="form-help" style="display: block; margin-bottom: 10px;">
+                        Set Google Drive sharing to <strong>Anyone with the link</strong>. The system fetches and saves the photo automatically.
+                      </span>
+
+                      <label for="profilePhoto" class="form-help" style="display: block; font-weight: 600; margin-bottom: 4px;">
+                        Or upload an image file directly (Optional):
+                      </label>
                       <input
                         type="file"
                         id="profilePhoto"
@@ -145,7 +163,7 @@
                         class="form-control"
                         accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                       />
-                      <span class="form-help">Allowed formats: JPG, JPEG, PNG, WebP. Maximum size: 2 MB.</span>
+                      <span class="form-help">Allowed formats: JPG, JPEG, PNG, WebP. Maximum size: 2 MB (5 MB via Drive link).</span>
                       <div id="removePhotoWrap" class="hidden" style="margin-top: 8px;">
                         <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; cursor: pointer;">
                           <input type="checkbox" id="removePhotoCheckbox" />
