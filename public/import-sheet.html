@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Import from Google Sheet | We Can Change (WCC)</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <div class="admin-shell">
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="wcc-logo-slot sm" aria-label="Official WCC Logo Placeholder">WCC<br />LOGO</div>
+        <div>
+          <h2 class="sidebar-brand-title">WCC Admin</h2>
+          <p class="sidebar-brand-sub">ID Verification System</p>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Admin Navigation">
+        <a href="/dashboard.html" class="nav-link">Dashboard</a>
+        <a href="/members.html" class="nav-link">All Members</a>
+        <a href="/add-member.html" class="nav-link">Add New Member</a>
+        <a href="/import-sheet.html" class="nav-link active">Import Google Sheet</a>
+        <a href="/qr-management.html" class="nav-link">QR Code Management</a>
+        <button type="button" id="logoutBtn" class="nav-link nav-link-logout">Logout</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        We Can Change (WCC), Bangladesh
+      </div>
+    </aside>
+
+    <div class="admin-main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Open menu">&#9776;</button>
+          <h1 class="page-title">Import Members from Google Sheet</h1>
+        </div>
+        <div class="topbar-right">
+          <span id="adminEmailDisplay" class="admin-email-pill">Admin</span>
+          <a href="/members.html" class="btn btn-secondary btn-sm">All Members</a>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <div id="importAlert" class="alert hidden"></div>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Google Sheet Link &amp; Import Settings</h2>
+          </div>
+          <div class="panel-body">
+            <form id="sheetPreviewForm" novalidate>
+              <div class="form-grid">
+                <div class="form-group full-width">
+                  <label for="sheetUrlInput" class="form-label">Google Sheet Share Link <span class="required-star">*</span></label>
+                  <input
+                    type="text"
+                    id="sheetUrlInput"
+                    class="form-control"
+                    placeholder="https://docs.google.com/spreadsheets/d/.../edit?usp=sharing"
+                    required
+                  />
+                  <span class="form-help">
+                    Make sure Google Sheet sharing is set to <strong>Anyone with the link (Viewer)</strong>. Drive photo links inside the sheet will be fetched automatically.
+                  </span>
+                </div>
+
+                <div class="form-group">
+                  <label for="idPrefixInput" class="form-label">Auto Member ID Prefix</label>
+                  <input type="text" id="idPrefixInput" class="form-control" value="WCC-2026-" />
+                  <span class="form-help">Used if the sheet has no Member ID column (e.g., WCC-2026-001).</span>
+                </div>
+
+                <div class="form-group">
+                  <label for="defaultStatusSelect" class="form-label">Default Membership Status</label>
+                  <select id="defaultStatusSelect" class="form-control">
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                  </select>
+                </div>
+
+                <div class="form-group full-width" style="margin-bottom: 4px;">
+                  <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; cursor: pointer;">
+                    <input type="checkbox" id="ignorePhotoErrorCheckbox" checked />
+                    If a member's Drive photo link fails or is private, still import the member without photo
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" id="loadPreviewBtn" class="btn btn-primary">Load Sheet Preview</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <section id="previewSection" class="panel hidden">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Sheet Preview</h2>
+              <span id="previewSummaryText" class="form-help"></span>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+              <button type="button" id="selectVerifiedOnlyBtn" class="btn btn-secondary btn-sm hidden">Select Payment "Done" Only</button>
+              <button type="button" id="selectAllReadyBtn" class="btn btn-secondary btn-sm">Select All Ready</button>
+              <button type="button" id="importSelectedBtn" class="btn btn-primary btn-sm">Import Selected Members</button>
+            </div>
+          </div>
+
+          <div id="importProgressWrap" class="panel-body hidden" style="padding-bottom: 10px; border-bottom: 1px solid var(--wcc-border);">
+            <div id="importProgressText" style="font-weight: 600; margin-bottom: 6px;">Importing...</div>
+            <div style="width: 100%; height: 10px; background: var(--wcc-bg); border: 1px solid var(--wcc-border); border-radius: 999px; overflow: hidden;">
+              <div id="importProgressBar" style="width: 0%; height: 100%; background: var(--wcc-green); transition: width 0.2s ease;"></div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Import</th>
+                  <th>Row</th>
+                  <th>Member ID</th>
+                  <th>Full Name</th>
+                  <th>Mobile</th>
+                  <th>Blood</th>
+                  <th>Email</th>
+                  <th>Designation</th>
+                  <th>Photo Link</th>
+                  <th>Status / Result</th>
+                </tr>
+              </thead>
+              <tbody id="previewTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/auth.js"></script>
+  <script src="/js/import-sheet.js"></script>
+</body>
+</html>

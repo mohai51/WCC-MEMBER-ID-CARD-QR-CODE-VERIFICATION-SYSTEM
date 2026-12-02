@@ -17,6 +17,15 @@ const {
   escapeRegex,
   validateMemberInput,
 } = require('../utils/memberHelpers');
+const {
+  detectColumnMapping,
+  normalizeBloodGroup,
+  normalizePhone,
+  normalizeEmail,
+  extractFirstUrl,
+  formatIssueDate,
+  fetchGoogleSheetCsv,
+} = require('../utils/sheetParser');
 
 const router = express.Router();
 
@@ -143,8 +152,18 @@ router.post('/', handleProfilePhotoUpload, async (req, res, next) => {
       return res.status(409).json({ error: 'A member with this email address already exists.' });
     }
 
+    let photoWarning = null;
     if (req.file || (typeof req.body.profilePhotoUrl === 'string' && req.body.profilePhotoUrl.trim())) {
-      uploadedFilePath = await resolveMemberPhoto(req);
+      try {
+        uploadedFilePath = await resolveMemberPhoto(req);
+      } catch (photoErr) {
+        if (req.body.ignorePhotoFetchError === 'true') {
+          photoWarning = photoErr.message || 'Could not fetch Drive photo';
+          uploadedFilePath = null;
+        } else {
+          throw photoErr;
+        }
+      }
     }
 
     const verificationToken = generateVerificationToken();
@@ -167,6 +186,7 @@ router.post('/', handleProfilePhotoUpload, async (req, res, next) => {
       member: formatAdminMember(member),
       verificationUrl,
       qrDataUrl,
+      ...(photoWarning ? { photoWarning } : {}),
     });
   } catch (err) {
     deleteUploadedFile(uploadedFilePath);
@@ -195,6 +215,150 @@ router.post('/fetch-photo', async (req, res) => {
     return res.status(err.status || 400).json({
       error: err.message || 'Unable to fetch image from that URL.',
     });
+  }
+});
+
+// POST /api/admin/members/sheet-preview
+router.post('/sheet-preview', async (req, res, next) => {
+  try {
+    const sheetUrl = typeof req.body.sheetUrl === 'string' ? req.body.sheetUrl.trim() : '';
+    const rawPrefix = typeof req.body.idPrefix === 'string' ? req.body.idPrefix.trim().toUpperCase() : '';
+    const idPrefix = /^[A-Z0-9_-]{2,20}$/.test(rawPrefix) ? rawPrefix : 'WCC-2026-';
+
+    const csvRows = await fetchGoogleSheetCsv(sheetUrl);
+    const headerRow = csvRows[0];
+    const mapping = detectColumnMapping(headerRow);
+
+    if (mapping.fullName === -1 || mapping.email === -1) {
+      return res.status(400).json({
+        error: 'Could not detect Full Name or Email column in this Google Sheet.',
+      });
+    }
+
+    const existingDocs = await Member.find().select('email memberId').lean();
+    const existingEmails = new Set(existingDocs.map((d) => String(d.email || '').toLowerCase()));
+    const existingMemberIds = new Set(existingDocs.map((d) => String(d.memberId || '').toUpperCase()));
+
+    let maxSeq = 0;
+    for (const mid of existingMemberIds) {
+      if (mid.startsWith(idPrefix)) {
+        const numPart = mid.slice(idPrefix.length);
+        if (/^\d+$/.test(numPart)) {
+          maxSeq = Math.max(maxSeq, Number(numPart));
+        }
+      }
+    }
+
+    function nextAvailableMemberId() {
+      let candidate;
+      do {
+        maxSeq += 1;
+        candidate = `${idPrefix}${String(maxSeq).padStart(3, '0')}`;
+      } while (existingMemberIds.has(candidate));
+      existingMemberIds.add(candidate);
+      return candidate;
+    }
+
+    const seenSheetEmails = new Set();
+    const previewRows = [];
+
+    for (let i = 1; i < csvRows.length; i++) {
+      const cols = csvRows[i];
+      const fullName = mapping.fullName >= 0 ? (cols[mapping.fullName] || '').trim() : '';
+      const email = mapping.email >= 0 ? normalizeEmail(cols[mapping.email] || '') : '';
+      const mobileNumber =
+        mapping.mobileNumber >= 0 ? normalizePhone(cols[mapping.mobileNumber] || '') : '';
+      const bloodGroup =
+        mapping.bloodGroup >= 0 ? normalizeBloodGroup(cols[mapping.bloodGroup] || '') : '';
+      const profilePhotoUrl =
+        mapping.profilePhotoUrl >= 0 ? extractFirstUrl(cols[mapping.profilePhotoUrl] || '') : '';
+      const rawMemberId =
+        mapping.memberId >= 0 ? (cols[mapping.memberId] || '').trim().toUpperCase() : '';
+      const designation =
+        mapping.designation >= 0 && (cols[mapping.designation] || '').trim()
+          ? (cols[mapping.designation] || '').trim()
+          : 'General Member';
+      const issueDate =
+        mapping.issueDate >= 0 ? formatIssueDate(cols[mapping.issueDate] || '') : formatIssueDate('');
+      const paymentVerification =
+        mapping.paymentVerification >= 0 ? (cols[mapping.paymentVerification] || '').trim() : '';
+
+      if (!fullName && !email && !mobileNumber) {
+        continue;
+      }
+
+      let rowStatus = 'ready';
+      let reason = '';
+      let memberId = rawMemberId;
+
+      if (email && existingEmails.has(email)) {
+        rowStatus = 'duplicate_db';
+        reason = 'Email already registered in database';
+      } else if (memberId && existingMemberIds.has(memberId)) {
+        rowStatus = 'duplicate_db';
+        reason = 'Member ID already registered in database';
+      } else if (email && seenSheetEmails.has(email)) {
+        rowStatus = 'duplicate_sheet';
+        reason = 'Duplicate email in sheet';
+      } else {
+        const provisionalId = memberId || 'WCC-TEMP-001';
+        const { errors } = validateMemberInput({
+          fullName,
+          mobileNumber,
+          bloodGroup,
+          email,
+          memberId: provisionalId,
+          designation,
+          issueDate,
+          expiryDate: '2031-12-31',
+          status: 'active',
+        });
+        if (errors.length > 0) {
+          rowStatus = 'invalid';
+          reason = errors[0];
+        } else {
+          memberId = memberId || nextAvailableMemberId();
+        }
+      }
+
+      if (email) seenSheetEmails.add(email);
+
+      previewRows.push({
+        rowNumber: i + 1,
+        fullName,
+        mobileNumber,
+        bloodGroup,
+        email,
+        memberId,
+        designation,
+        profilePhotoUrl,
+        issueDate,
+        expiryDate: '2031-12-31',
+        paymentVerification,
+        rowStatus,
+        reason,
+      });
+    }
+
+    const readyCount = previewRows.filter((r) => r.rowStatus === 'ready').length;
+    const duplicateCount = previewRows.filter(
+      (r) => r.rowStatus === 'duplicate_db' || r.rowStatus === 'duplicate_sheet'
+    ).length;
+    const invalidCount = previewRows.filter((r) => r.rowStatus === 'invalid').length;
+
+    res.json({
+      totalRows: previewRows.length,
+      readyCount,
+      duplicateCount,
+      invalidCount,
+      hasPaymentColumn: mapping.paymentVerification !== -1,
+      rows: previewRows,
+    });
+  } catch (err) {
+    if (err.status) {
+      return res.status(err.status).json({ error: err.message });
+    }
+    next(err);
   }
 });
 
@@ -343,20 +507,6 @@ router.delete('/:id', async (req, res, next) => {
     res.json({ message: 'Member deleted successfully.' });
   } catch (err) {
     next(err);
-  }
-});
-
-// POST /api/admin/members/fetch-photo (Preview Google Drive / remote image URL)
-router.post('/fetch-photo', async (req, res) => {
-  try {
-    const url = typeof req.body.url === 'string' ? req.body.url.trim() : '';
-    const fetched = await fetchImageFromUrl(url);
-    const previewDataUrl = `data:${fetched.mimetype};base64,${fetched.buffer.toString('base64')}`;
-    return res.json({ previewDataUrl, mimetype: fetched.mimetype });
-  } catch (err) {
-    return res.status(err.status || 400).json({
-      error: err.message || 'Unable to fetch image from that URL.',
-    });
   }
 });
 
