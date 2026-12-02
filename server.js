@@ -165,6 +165,14 @@ function createApp(options = {}) {
     return res.status(404).send('Page not found');
   }
 
+  // Root & favicon routes
+  app.get('/', (_req, res) => {
+    sendPublicHtml(res, 'index.html');
+  });
+  app.get('/favicon.ico', (_req, res) => {
+    res.status(204).end();
+  });
+
   // Public verification page route
   app.get('/verify/:token', (_req, res) => {
     sendPublicHtml(res, 'verify.html');
@@ -248,4 +256,15 @@ if (require.main === module) {
   startServer();
 }
 
-module.exports = { createApp, startServer };
+let defaultApp = null;
+function vercelOrExpressHandler(req, res) {
+  if (!defaultApp) {
+    defaultApp = createApp();
+  }
+  return defaultApp(req, res);
+}
+
+vercelOrExpressHandler.createApp = createApp;
+vercelOrExpressHandler.startServer = startServer;
+
+module.exports = vercelOrExpressHandler;
