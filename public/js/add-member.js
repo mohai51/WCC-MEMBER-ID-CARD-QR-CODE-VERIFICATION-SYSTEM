@@ -25,6 +25,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const statusSelect = document.getElementById('status');
   const profilePhotoUrlInput = document.getElementById('profilePhotoUrl');
   const fetchPhotoBtn = document.getElementById('fetchPhotoBtn');
+  const photoFetchStatus = document.getElementById('photoFetchStatus');
   const profilePhotoInput = document.getElementById('profilePhoto');
   const photoPreviewBox = document.getElementById('photoPreviewBox');
   const removePhotoWrap = document.getElementById('removePhotoWrap');
@@ -66,10 +67,23 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   designationSelect.addEventListener('change', updateCustomDesignationVisibility);
 
+  function setPhotoFetchStatus(message, isError = false) {
+    if (!photoFetchStatus) return;
+    if (!message) {
+      photoFetchStatus.classList.add('hidden');
+      photoFetchStatus.textContent = '';
+      return;
+    }
+    photoFetchStatus.textContent = message;
+    photoFetchStatus.style.color = isError ? 'var(--wcc-danger)' : 'var(--wcc-green)';
+    photoFetchStatus.classList.remove('hidden');
+  }
+
   async function previewPhotoFromUrl() {
     const url = profilePhotoUrlInput ? profilePhotoUrlInput.value.trim() : '';
     if (!url) return;
     hideAlert(alertEl);
+    setPhotoFetchStatus('Fetching image from link...');
 
     if (fetchPhotoBtn) {
       fetchPhotoBtn.disabled = true;
@@ -86,9 +100,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       profilePhotoInput.value = '';
       if (removePhotoCheckbox) removePhotoCheckbox.checked = false;
       renderPhotoPreview(data.previewDataUrl);
+      setPhotoFetchStatus('Photo fetched successfully!', false);
     } catch (err) {
       renderPhotoPreview(null);
-      showAlert(alertEl, err.message || 'Could not fetch image from that link.', 'error');
+      const errMsg = err.message || 'Could not fetch image from that link.';
+      setPhotoFetchStatus(errMsg, true);
+      showAlert(alertEl, errMsg, 'error');
     } finally {
       if (fetchPhotoBtn) {
         fetchPhotoBtn.disabled = false;
