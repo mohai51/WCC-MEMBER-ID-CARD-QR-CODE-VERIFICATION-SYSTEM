@@ -7,6 +7,12 @@ const UPLOAD_DIR = path.join(__dirname, '..', 'uploads');
 const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB for direct file upload
 const MAX_REMOTE_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB for Google Drive / URL fetch
 
+const BROWSER_HEADERS = {
+  'User-Agent':
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  Accept: 'image/jpeg,image/png,image/webp,image/gif,*/*;q=0.8',
+};
+
 const ALLOWED_MIME_TO_EXT = {
   'image/jpeg': ['.jpg', '.jpeg'],
   'image/png': ['.png'],
@@ -60,6 +66,23 @@ function detectImageFormat(buf) {
   ) {
     return { mimetype: 'image/webp', ext: '.webp' };
   }
+  // GIF: GIF87a / GIF89a
+  if (
+    buf.length >= 6 &&
+    (buf.subarray(0, 6).toString('ascii') === 'GIF87a' ||
+      buf.subarray(0, 6).toString('ascii') === 'GIF89a')
+  ) {
+    return { mimetype: 'image/gif', ext: '.gif' };
+  }
+  // AVIF: ....ftypavif / ftypavis
+  if (
+    buf.length >= 12 &&
+    buf.subarray(4, 8).toString('ascii') === 'ftyp' &&
+    (buf.subarray(8, 12).toString('ascii') === 'avif' ||
+      buf.subarray(8, 12).toString('ascii') === 'avis')
+  ) {
+    return { mimetype: 'image/avif', ext: '.avif' };
+  }
   return null;
 }
 
@@ -101,16 +124,64 @@ function extractGoogleDriveFileId(urlObj) {
   return null;
 }
 
-async function downloadAndValidateImage(targetUrl) {
+function parseDriveConfirmUrl(html) {
+  const formMatch = /<form[^>]+id=["']download-form["'][^>]*action=["']([^"']+)["'][^>]*>([\s\S]*?)<\/form>/i.exec(
+    html
+  );
+  if (!formMatch) return null;
+
+  const actionUrl = formMatch[1].replace(/&amp;/g, '&');
+  const formBody = formMatch[2];
+  const params = new URLSearchParams();
+  const inputRegex = /<input[^>]+name=["']([^"']+)["'][^>]+value=["']([^"']*)["'][^>]*>/gi;
+  let m;
+  while ((m = inputRegex.exec(formBody)) !== null) {
+    params.set(m[1], m[2]);
+  }
+  if ([...params.keys()].length === 0) return null;
+  const separator = actionUrl.includes('?') ? '&' : '?';
+  return `${actionUrl}${separator}${params.toString()}`;
+}
+
+async function fetchViewerFallbackUrl(driveFileId) {
+  const viewRes = await fetch(`https://drive.google.com/file/d/${encodeURIComponent(driveFileId)}/view`, {
+    redirect: 'follow',
+    signal: AbortSignal.timeout(8000),
+    headers: {
+      'User-Agent': BROWSER_HEADERS['User-Agent'],
+      Accept: 'text/html,application/xhtml+xml',
+    },
+  });
+  if (!viewRes.ok) return null;
+  const html = await viewRes.text();
+
+  const ogMatch =
+    /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i.exec(html) ||
+    /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i.exec(html);
+  if (ogMatch) {
+    return ogMatch[1].replace(/&amp;/g, '&');
+  }
+
+  const viewerImgMatch = /https:\/\/lh3\.googleusercontent\.com\/drive-viewer\/[A-Za-z0-9_=-]+/.exec(
+    html
+  );
+  if (viewerImgMatch) {
+    return viewerImgMatch[0];
+  }
+
+  return null;
+}
+
+async function downloadAndValidateImage(targetUrl, allowConfirmHtml = false) {
   const res = await fetch(targetUrl, {
     redirect: 'follow',
     signal: AbortSignal.timeout(10000),
-    headers: {
-      'User-Agent':
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-      Accept: 'image/jpeg,image/png,image/webp,*/*;q=0.8',
-    },
+    headers: BROWSER_HEADERS,
   });
+
+  if (res.url && res.url.includes('accounts.google.com')) {
+    return { error: 'Google Sign-In required (file is not public "Anyone with the link")' };
+  }
 
   if (!res.ok) {
     return { error: `HTTP ${res.status}` };
@@ -129,18 +200,26 @@ async function downloadAndValidateImage(targetUrl) {
   }
 
   const detected = detectImageFormat(buffer);
-  if (!detected) {
-    const contentType = res.headers.get('content-type') || 'unknown';
-    return { error: `Not a JPG/PNG/WebP image (${contentType})` };
+  if (detected) {
+    return {
+      file: {
+        buffer,
+        mimetype: detected.mimetype,
+        originalname: `drive-photo${detected.ext}`,
+      },
+    };
   }
 
-  return {
-    file: {
-      buffer,
-      mimetype: detected.mimetype,
-      originalname: `drive-photo${detected.ext}`,
-    },
-  };
+  const contentType = res.headers.get('content-type') || 'unknown';
+  if (allowConfirmHtml && contentType.includes('text/html')) {
+    const html = buffer.toString('utf8');
+    const confirmUrl = parseDriveConfirmUrl(html);
+    if (confirmUrl) {
+      return downloadAndValidateImage(confirmUrl, false);
+    }
+  }
+
+  return { error: `Not a valid image (${contentType})` };
 }
 
 async function fetchImageFromUrl(rawUrl) {
@@ -174,21 +253,38 @@ async function fetchImageFromUrl(rawUrl) {
     throw err;
   }
 
+  const lowerUrl = parsed.toString().toLowerCase();
+  if (lowerUrl.includes('drive.google.com/drive/folders/')) {
+    const err = new Error(
+      'You pasted a Google Drive folder link. Please open the image file itself and copy its file link.'
+    );
+    err.status = 400;
+    throw err;
+  }
+
+  if (parsed.hostname.toLowerCase().includes('photos.google.com') || parsed.hostname.toLowerCase() === 'photos.app.goo.gl') {
+    const err = new Error(
+      'Google Photos share links are web pages, not direct images. Please use a Google Drive image file link or direct image URL.'
+    );
+    err.status = 400;
+    throw err;
+  }
+
   const driveFileId = extractGoogleDriveFileId(parsed);
   const candidates = driveFileId
     ? [
-        `https://lh3.googleusercontent.com/d/${encodeURIComponent(driveFileId)}=w1000`,
-        `https://drive.google.com/thumbnail?id=${encodeURIComponent(driveFileId)}&sz=w1000`,
-        `https://drive.usercontent.google.com/download?id=${encodeURIComponent(driveFileId)}&export=download&confirm=t`,
-        `https://drive.google.com/uc?export=download&id=${encodeURIComponent(driveFileId)}`,
-        `https://drive.google.com/uc?export=view&id=${encodeURIComponent(driveFileId)}`,
+        { url: `https://drive.google.com/uc?export=download&id=${encodeURIComponent(driveFileId)}`, confirm: true },
+        { url: `https://drive.usercontent.google.com/download?id=${encodeURIComponent(driveFileId)}&export=download&confirm=t`, confirm: true },
+        { url: `https://lh3.googleusercontent.com/d/${encodeURIComponent(driveFileId)}=w1000`, confirm: false },
+        { url: `https://drive.google.com/thumbnail?id=${encodeURIComponent(driveFileId)}&sz=w1000`, confirm: false },
+        { url: `https://drive.google.com/uc?export=view&id=${encodeURIComponent(driveFileId)}`, confirm: true },
       ]
-    : [parsed.toString()];
+    : [{ url: parsed.toString(), confirm: false }];
 
   let lastReason = '';
-  for (const candidateUrl of candidates) {
+  for (const candidate of candidates) {
     try {
-      const outcome = await downloadAndValidateImage(candidateUrl);
+      const outcome = await downloadAndValidateImage(candidate.url, candidate.confirm);
       if (outcome && outcome.file) {
         return outcome.file;
       }
@@ -200,10 +296,24 @@ async function fetchImageFromUrl(rawUrl) {
     }
   }
 
+  if (driveFileId) {
+    try {
+      const viewerUrl = await fetchViewerFallbackUrl(driveFileId);
+      if (viewerUrl) {
+        const outcome = await downloadAndValidateImage(viewerUrl, false);
+        if (outcome && outcome.file) {
+          return outcome.file;
+        }
+      }
+    } catch (_viewerErr) {
+      // Ignore viewer fallback error and report main reason
+    }
+  }
+
   const err = new Error(
     driveFileId
-      ? `Could not fetch an image from this Google Drive link (${lastReason || 'access denied'}). Make sure you pasted a direct image file link (not a folder) and sharing is "Anyone with the link".`
-      : `Could not fetch a valid JPG, PNG, or WebP image from that URL (${lastReason || 'invalid response'}).`
+      ? `Could not fetch image from Google Drive (${lastReason || 'access denied'}). Please verify the file is shared as "Anyone with the link" (Viewer) and is an image file (JPG/PNG/WebP).`
+      : `Could not fetch a valid image from that URL (${lastReason || 'invalid response'}).`
   );
   err.status = 400;
   throw err;
