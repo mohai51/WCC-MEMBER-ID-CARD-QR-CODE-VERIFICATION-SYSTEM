@@ -93,25 +93,27 @@
                 </div>
 
                 <div class="form-group">
-                  <label for="designationSelect" class="form-label">Designation <span class="required-star">*</span></label>
-                  <select id="designationSelect" class="form-control" required>
-                    <option value="">Select Designation</option>
-                    <option value="Chairman">Chairman</option>
-                    <option value="Vice Chairman">Vice Chairman</option>
-                    <option value="General Secretary">General Secretary</option>
-                    <option value="Joint Secretary">Joint Secretary</option>
-                    <option value="Executive Member">Executive Member</option>
-                    <option value="Coordinator">Coordinator</option>
-                    <option value="Volunteer">Volunteer</option>
-                    <option value="Doctor">Doctor</option>
-                    <option value="Admin">Admin</option>
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
-
-                <div id="customDesignationGroup" class="form-group full-width hidden">
-                  <label for="customDesignation" class="form-label">Specify Custom Designation <span class="required-star">*</span></label>
-                  <input type="text" id="customDesignation" class="form-control" placeholder="Enter custom designation" />
+                  <label for="designation" class="form-label">Designation <span class="required-star">*</span></label>
+                  <input
+                    type="text"
+                    id="designation"
+                    name="designation"
+                    list="designationSuggestions"
+                    class="form-control"
+                    placeholder="Type any designation (e.g., Coordinator, Volunteer)"
+                    required
+                  />
+                  <datalist id="designationSuggestions">
+                    <option value="Chairman"></option>
+                    <option value="Vice Chairman"></option>
+                    <option value="General Secretary"></option>
+                    <option value="Joint Secretary"></option>
+                    <option value="Executive Member"></option>
+                    <option value="Coordinator"></option>
+                    <option value="Volunteer"></option>
+                    <option value="Doctor"></option>
+                    <option value="Admin"></option>
+                  </datalist>
                 </div>
 
                 <div class="form-group">

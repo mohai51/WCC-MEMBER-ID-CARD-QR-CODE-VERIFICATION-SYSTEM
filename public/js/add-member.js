@@ -17,9 +17,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const bloodGroupSelect = document.getElementById('bloodGroup');
   const emailInput = document.getElementById('email');
   const memberIdInput = document.getElementById('memberId');
-  const designationSelect = document.getElementById('designationSelect');
-  const customDesignationGroup = document.getElementById('customDesignationGroup');
-  const customDesignationInput = document.getElementById('customDesignation');
+  const designationInput = document.getElementById('designation');
   const issueDateInput = document.getElementById('issueDate');
   const expiryDateInput = document.getElementById('expiryDate');
   const statusSelect = document.getElementById('status');
@@ -30,28 +28,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   const photoPreviewBox = document.getElementById('photoPreviewBox');
   const removePhotoWrap = document.getElementById('removePhotoWrap');
   const removePhotoCheckbox = document.getElementById('removePhotoCheckbox');
-
-  const PRESET_DESIGNATIONS = new Set([
-    'Chairman',
-    'Vice Chairman',
-    'General Secretary',
-    'Joint Secretary',
-    'Executive Member',
-    'Coordinator',
-    'Volunteer',
-    'Doctor',
-    'Admin',
-  ]);
-
-  function updateCustomDesignationVisibility() {
-    if (designationSelect.value === 'Other') {
-      customDesignationGroup.classList.remove('hidden');
-      customDesignationInput.required = true;
-    } else {
-      customDesignationGroup.classList.add('hidden');
-      customDesignationInput.required = false;
-    }
-  }
 
   function renderPhotoPreview(src) {
     photoPreviewBox.textContent = '';
@@ -64,8 +40,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     img.alt = 'Profile Photo Preview';
     photoPreviewBox.appendChild(img);
   }
-
-  designationSelect.addEventListener('change', updateCustomDesignationVisibility);
 
   function setPhotoFetchStatus(message, isError = false) {
     if (!photoFetchStatus) return;
@@ -190,13 +164,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       expiryDateInput.value = toInputDate(m.expiryDate);
       statusSelect.value = m.status || 'active';
 
-      if (PRESET_DESIGNATIONS.has(m.designation)) {
-        designationSelect.value = m.designation;
-      } else {
-        designationSelect.value = 'Other';
-        customDesignationInput.value = m.designation || '';
-      }
-      updateCustomDesignationVisibility();
+      designationInput.value = m.designation || '';
 
       if (m.profilePhoto) {
         renderPhotoPreview(m.profilePhoto);
@@ -214,10 +182,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const bloodGroup = bloodGroupSelect.value;
     const email = emailInput.value.trim();
     const memberId = memberIdInput.value.trim();
-    const designation =
-      designationSelect.value === 'Other'
-        ? customDesignationInput.value.trim()
-        : designationSelect.value.trim();
+    const designation = designationInput.value.trim();
     const issueDate = issueDateInput.value;
     const expiryDate = expiryDateInput.value;
 
@@ -233,7 +198,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!memberId || !/^[A-Za-z0-9\-_]{3,50}$/.test(memberId)) {
       return 'Member ID must be 3-50 characters (letters, numbers, hyphens, or underscores).';
     }
-    if (!designation) return 'Please select or enter a designation.';
+    if (!designation) return 'Please enter a designation.';
     if (!issueDate) return 'Please select an issue date.';
     if (expiryDate && expiryDate < issueDate) {
       return 'Expiry date cannot be earlier than the issue date.';
@@ -252,10 +217,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
 
-    const designationValue =
-      designationSelect.value === 'Other'
-        ? customDesignationInput.value.trim()
-        : designationSelect.value.trim();
+    const designationValue = designationInput.value.trim();
 
     const formData = new FormData();
     formData.append('fullName', fullNameInput.value.trim());
