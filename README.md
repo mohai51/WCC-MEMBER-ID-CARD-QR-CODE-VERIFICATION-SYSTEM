@@ -121,16 +121,31 @@ The UI includes dedicated placeholder slots (`WCC LOGO`) where the official WCC 
 
 ## 9. Deploying to Production & Configuring Your Domain
 
-1. **Choose a Node.js Hosting Platform** (e.g., Render, Railway, DigitalOcean App Platform, Fly.io, or a VPS with Nginx + PM2).
-2. **Set Production Environment Variables** on your host:
+### Option A: Vercel (Serverless)
+
+This project includes [vercel.json](vercel.json) and [api/index.js](api/index.js) configured for Vercel serverless deployment (including automatic Data URI storage for uploaded photos so Vercel's read-only filesystem is never written to):
+
+1. Import the GitHub repository in Vercel.
+2. Under **Project Settings → Environment Variables**, add:
+   - `MONGODB_URI` — your MongoDB Atlas connection string
+   - `SESSION_SECRET` — a 64-character random string
+   - `BASE_URL` — your live Vercel or custom HTTPS URL (e.g., `https://your-app.vercel.app`, no trailing slash)
+   - `NODE_ENV` — `production`
+3. In **MongoDB Atlas → Network Access**, allow `0.0.0.0/0` so Vercel serverless functions can reach your cluster.
+4. Run `npm run seed:admin` once locally against the same `MONGODB_URI` (or with `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `.env`) to create your initial admin account.
+5. Redeploy on Vercel and verify `/api/health` returns `{"ok":true,"dbState":1}`.
+
+### Option B: Node.js Hosting Platform (Render, Railway, VPS)
+
+1. **Set Production Environment Variables** on your host:
    - `NODE_ENV=production`
    - `BASE_URL=https://verify.yourdomain.com` (your real HTTPS domain, no trailing slash)
    - `MONGODB_URI=<your MongoDB Atlas production URI>`
    - `SESSION_SECRET=<64+ character cryptographically random secret>`
-3. **Run the Admin Seed Script Once** against your production database (`npm run seed:admin`) using your production credentials.
-4. **HTTPS & Cookies**:
+2. **Run the Admin Seed Script Once** against your production database (`npm run seed:admin`) using your production credentials.
+3. **HTTPS & Cookies**:
    - In `production` mode, `server.js` sets `trust proxy` to `1` and enables `cookie.secure = true` so session cookies are only sent over HTTPS.
-5. **Persistent Uploads Note**:
-   - Uploaded member profile photos are stored in the `uploads/` folder. On ephemeral PaaS hosts (like free-tier Render), attach a persistent disk mounted at `/app/uploads` (or run on a VPS) so uploaded photos survive redeployments.
-6. **QR Verification Domain**:
+4. **Persistent Uploads Note**:
+   - On non-Vercel Node servers, uploaded member profile photos are stored in the `uploads/` folder. On ephemeral PaaS hosts (like free-tier Render), attach a persistent disk mounted at `/app/uploads` (or run on a VPS) so uploaded photos survive redeployments.
+5. **QR Verification Domain**:
    - Ensure `BASE_URL` matches your live HTTPS domain **before** printing QR codes onto physical WCC ID cards, because every generated QR code encodes `${BASE_URL}/verify/${verificationToken}`.

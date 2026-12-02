@@ -12,22 +12,6 @@ const ALLOWED_MIME_TO_EXT = {
   'image/webp': ['.webp'],
 };
 
-if (!fs.existsSync(UPLOAD_DIR)) {
-  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-}
-
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => {
-    cb(null, UPLOAD_DIR);
-  },
-  filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase();
-    const safeExt = ['.jpg', '.jpeg', '.png', '.webp'].includes(ext) ? ext : '.img';
-    const uniqueName = `${Date.now()}-${crypto.randomBytes(12).toString('hex')}${safeExt}`;
-    cb(null, uniqueName);
-  },
-});
-
 function fileFilter(_req, file, cb) {
   const ext = path.extname(file.originalname).toLowerCase();
   const allowedExts = ALLOWED_MIME_TO_EXT[file.mimetype];
@@ -41,46 +25,39 @@ function fileFilter(_req, file, cb) {
 }
 
 const upload = multer({
-  storage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: MAX_FILE_SIZE },
   fileFilter,
 });
 
-function hasValidImageSignature(filePath) {
-  const fd = fs.openSync(filePath, 'r');
-  try {
-    const buf = Buffer.alloc(12);
-    const bytesRead = fs.readSync(fd, buf, 0, 12, 0);
-    if (bytesRead < 4) return false;
+function hasValidImageSignature(buf) {
+  if (!buf || buf.length < 4) return false;
 
-    // JPEG: FF D8 FF
-    if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return true;
-    // PNG: 89 50 4E 47 0D 0A 1A 0A
-    if (
-      bytesRead >= 8 &&
-      buf[0] === 0x89 &&
-      buf[1] === 0x50 &&
-      buf[2] === 0x4e &&
-      buf[3] === 0x47 &&
-      buf[4] === 0x0d &&
-      buf[5] === 0x0a &&
-      buf[6] === 0x1a &&
-      buf[7] === 0x0a
-    ) {
-      return true;
-    }
-    // WebP: RIFF....WEBP
-    if (
-      bytesRead >= 12 &&
-      buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
-      buf.subarray(8, 12).toString('ascii') === 'WEBP'
-    ) {
-      return true;
-    }
-    return false;
-  } finally {
-    fs.closeSync(fd);
+  // JPEG: FF D8 FF
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return true;
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buf.length >= 8 &&
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47 &&
+    buf[4] === 0x0d &&
+    buf[5] === 0x0a &&
+    buf[6] === 0x1a &&
+    buf[7] === 0x0a
+  ) {
+    return true;
   }
+  // WebP: RIFF....WEBP
+  if (
+    buf.length >= 12 &&
+    buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    buf.subarray(8, 12).toString('ascii') === 'WEBP'
+  ) {
+    return true;
+  }
+  return false;
 }
 
 function handleProfilePhotoUpload(req, res, next) {
@@ -92,19 +69,38 @@ function handleProfilePhotoUpload(req, res, next) {
       return res.status(err.status || 400).json({ error: err.message || 'Invalid file upload.' });
     }
 
-    if (req.file) {
-      if (!hasValidImageSignature(req.file.path)) {
-        fs.unlink(req.file.path, () => {});
-        return res.status(400).json({ error: 'Uploaded file is not a valid JPG, PNG, or WebP image.' });
-      }
+    if (req.file && !hasValidImageSignature(req.file.buffer)) {
+      return res.status(400).json({ error: 'Uploaded file is not a valid JPG, PNG, or WebP image.' });
     }
 
     next();
   });
 }
 
+function persistUploadedImage(file) {
+  if (!file || !file.buffer) return null;
+
+  // Vercel serverless filesystem is read-only; persist photo safely as Data URI in MongoDB
+  if (process.env.VERCEL) {
+    return `data:${file.mimetype};base64,${file.buffer.toString('base64')}`;
+  }
+
+  if (!fs.existsSync(UPLOAD_DIR)) {
+    fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+  }
+
+  const ext = path.extname(file.originalname).toLowerCase();
+  const safeExt = ['.jpg', '.jpeg', '.png', '.webp'].includes(ext) ? ext : '.img';
+  const uniqueName = `${Date.now()}-${crypto.randomBytes(12).toString('hex')}${safeExt}`;
+  const destPath = path.join(UPLOAD_DIR, uniqueName);
+  fs.writeFileSync(destPath, file.buffer);
+  return `/uploads/${uniqueName}`;
+}
+
 function deleteUploadedFile(photoUrl) {
   if (!photoUrl || typeof photoUrl !== 'string') return;
+  if (!photoUrl.startsWith('/uploads/') || process.env.VERCEL) return;
+
   const filename = path.basename(photoUrl);
   if (!filename || filename === '.' || filename === '..') return;
   const fullPath = path.join(UPLOAD_DIR, filename);
@@ -116,5 +112,6 @@ function deleteUploadedFile(photoUrl) {
 module.exports = {
   UPLOAD_DIR,
   handleProfilePhotoUpload,
+  persistUploadedImage,
   deleteUploadedFile,
 };

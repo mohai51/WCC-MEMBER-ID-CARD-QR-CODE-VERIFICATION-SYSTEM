@@ -3,7 +3,11 @@ const mongoose = require('mongoose');
 const QRCode = require('qrcode');
 const Member = require('../models/Member');
 const { requireAdmin } = require('../middleware/authMiddleware');
-const { handleProfilePhotoUpload, deleteUploadedFile } = require('../middleware/uploadMiddleware');
+const {
+  handleProfilePhotoUpload,
+  persistUploadedImage,
+  deleteUploadedFile,
+} = require('../middleware/uploadMiddleware');
 const {
   generateVerificationToken,
   buildVerificationUrl,
@@ -105,12 +109,11 @@ router.get('/', async (req, res, next) => {
 
 // POST /api/admin/members
 router.post('/', handleProfilePhotoUpload, async (req, res, next) => {
-  const uploadedFilePath = req.file ? `/uploads/${req.file.filename}` : null;
+  let uploadedFilePath = null;
 
   try {
     const { errors, data } = validateMemberInput(req.body);
     if (errors.length > 0) {
-      deleteUploadedFile(uploadedFilePath);
       return res.status(400).json({ error: errors[0], errors });
     }
 
@@ -120,13 +123,15 @@ router.post('/', handleProfilePhotoUpload, async (req, res, next) => {
     ]);
 
     if (existingMemberId) {
-      deleteUploadedFile(uploadedFilePath);
       return res.status(409).json({ error: 'A member with this Member ID already exists.' });
     }
 
     if (existingEmail) {
-      deleteUploadedFile(uploadedFilePath);
       return res.status(409).json({ error: 'A member with this email address already exists.' });
+    }
+
+    if (req.file) {
+      uploadedFilePath = persistUploadedImage(req.file);
     }
 
     const verificationToken = generateVerificationToken();
@@ -197,17 +202,15 @@ router.get('/:id', async (req, res, next) => {
 
 // PUT /api/admin/members/:id
 router.put('/:id', handleProfilePhotoUpload, async (req, res, next) => {
-  const newUploadedPhoto = req.file ? `/uploads/${req.file.filename}` : null;
+  let newUploadedPhoto = null;
 
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
-      deleteUploadedFile(newUploadedPhoto);
       return res.status(404).json({ error: 'Member not found.' });
     }
 
     const member = await Member.findById(req.params.id);
     if (!member) {
-      deleteUploadedFile(newUploadedPhoto);
       return res.status(404).json({ error: 'Member not found.' });
     }
 
@@ -228,7 +231,6 @@ router.put('/:id', handleProfilePhotoUpload, async (req, res, next) => {
 
     const { errors, data } = validateMemberInput(req.body);
     if (errors.length > 0) {
-      deleteUploadedFile(newUploadedPhoto);
       return res.status(400).json({ error: errors[0], errors });
     }
 
@@ -238,16 +240,18 @@ router.put('/:id', handleProfilePhotoUpload, async (req, res, next) => {
     ]);
 
     if (duplicateMemberId) {
-      deleteUploadedFile(newUploadedPhoto);
       return res.status(409).json({ error: 'Another member already uses this Member ID.' });
     }
 
     if (duplicateEmail) {
-      deleteUploadedFile(newUploadedPhoto);
       return res.status(409).json({ error: 'Another member already uses this email address.' });
     }
 
     const previousPhoto = member.profilePhoto;
+
+    if (req.file) {
+      newUploadedPhoto = persistUploadedImage(req.file);
+    }
 
     member.fullName = data.fullName;
     member.mobileNumber = data.mobileNumber;

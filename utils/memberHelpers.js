@@ -11,7 +11,10 @@ function generateVerificationToken() {
 
 function buildVerificationUrl(req, token) {
   const configuredBase = (process.env.BASE_URL || '').trim().replace(/\/+$/, '');
-  const baseUrl = configuredBase || `${req.protocol}://${req.get('host')}`;
+  const isProdLocalhost =
+    process.env.NODE_ENV === 'production' && /^https?:\/\/(localhost|127\.0\.0\.1)/i.test(configuredBase);
+  const baseUrl =
+    configuredBase && !isProdLocalhost ? configuredBase : `${req.protocol}://${req.get('host')}`;
   return `${baseUrl}/verify/${encodeURIComponent(token)}`;
 }
 

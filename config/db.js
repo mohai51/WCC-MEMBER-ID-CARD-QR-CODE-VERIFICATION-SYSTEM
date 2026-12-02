@@ -1,16 +1,37 @@
 const mongoose = require('mongoose');
 
+let cached = global._wccMongooseCache;
+if (!cached) {
+  cached = global._wccMongooseCache = { conn: null, promise: null };
+}
+
 async function connectDB() {
-  const uri = process.env.MONGODB_URI;
-  if (!uri) {
-    throw new Error('MONGODB_URI is not defined in environment variables.');
+  const uri = (process.env.MONGODB_URI || '').trim();
+  if (!uri || uri.includes('<cluster-url>') || uri.includes('<username>')) {
+    throw new Error('MONGODB_URI is not configured with a valid MongoDB Atlas cluster URL.');
   }
 
-  await mongoose.connect(uri, {
-    serverSelectionTimeoutMS: 10000,
-  });
+  if (cached.conn && mongoose.connection.readyState === 1) {
+    return cached.conn;
+  }
 
-  console.log('Connected to MongoDB');
+  if (!cached.promise) {
+    cached.promise = mongoose
+      .connect(uri, {
+        serverSelectionTimeoutMS: 10000,
+      })
+      .then((mongooseInstance) => {
+        console.log('Connected to MongoDB');
+        return mongooseInstance;
+      })
+      .catch((err) => {
+        cached.promise = null;
+        throw err;
+      });
+  }
+
+  cached.conn = await cached.promise;
+  return cached.conn;
 }
 
 module.exports = connectDB;
