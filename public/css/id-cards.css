@@ -120,21 +120,21 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 8px 18px 12px;
+  padding: 14px 18px 12px;
 }
 
 .card-logo-box {
-  width: 102px;
-  height: 102px;
+  width: 82px;
+  height: 82px;
   border-radius: 50%;
   background: #FFFFFF;
-  box-shadow: 0 4px 14px rgba(77, 22, 25, 0.18);
+  box-shadow: 0 4px 14px rgba(77, 22, 25, 0.16);
   padding: 0;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
   flex-shrink: 0;
 }
 
@@ -174,20 +174,11 @@
   line-height: 1.05;
 }
 
-.card-org-tagline {
-  margin: 2px 0 0;
-  font-size: 7.8px;
-  font-weight: 700;
-  color: #6B2126;
-  text-align: center;
-  letter-spacing: 0.01em;
-}
-
 /* Front Card */
 .card-photo-outer {
-  margin-top: 6px;
-  width: 132px;
-  height: 132px;
+  margin-top: 12px;
+  width: 140px;
+  height: 140px;
   border-radius: 50%;
   padding: 5px;
   background: linear-gradient(135deg, #F4C858 0%, #C68B19 50%, #F4C858 100%);
@@ -211,6 +202,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: 50% 15%;
 }
 
 .card-photo-initials {
@@ -317,9 +309,9 @@
 
 /* Back Card */
 .card-terms-heading {
-  margin: 6px 0 3px;
+  margin: 10px 0 4px;
   font-family: 'Antonio', 'Segoe UI', Arial, sans-serif;
-  font-size: 16.5px;
+  font-size: 17px;
   font-weight: 700;
   color: #C78916;
   text-transform: uppercase;
@@ -407,10 +399,10 @@
 
 .card-back-corner-logo {
   position: absolute;
-  right: 8px;
+  right: 10px;
   bottom: 8px;
-  width: 52px;
-  height: 52px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   background: #FFFFFF;
   padding: 0;

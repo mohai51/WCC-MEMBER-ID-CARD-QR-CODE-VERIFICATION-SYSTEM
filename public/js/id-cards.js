@@ -183,9 +183,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   function waveTopSvg() {
     return `
       <svg class="card-wave-top" viewBox="0 0 600 370" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0,0 L356,0 C272,144 148,262 0,368 Z" fill="#E5AB2D" opacity="0.28"></path>
-        <path d="M0,0 L348,0 C264,142 140,256 0,358 Z" fill="#A81217"></path>
-        <path d="M0,0 L310,0 C230,118 122,216 0,292 Z" fill="#4D1619"></path>
+        <path d="M0,0 L244,0 C186,112 104,202 0,292 Z" fill="#E5AB2D" opacity="0.28"></path>
+        <path d="M0,0 L238,0 C180,108 98,198 0,285 Z" fill="#A81217"></path>
+        <path d="M0,0 L205,0 C150,92 82,170 0,238 Z" fill="#4D1619"></path>
       </svg>`;
   }
 
@@ -243,7 +243,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             <div class="card-content">
               <div class="card-logo-box">${renderLogoHtml()}</div>
               <h3 class="card-org-title">WE CAN CHANGE - WCC</h3>
-              <p class="card-org-tagline">মানুষের জন্য, সমাজের জন্য, পরিবর্তনের জন্য।</p>
 
               <div class="card-photo-outer">
                 <div class="card-photo-ring">${photoHtml}</div>
@@ -281,7 +280,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             <div class="card-content">
               <div class="card-logo-box">${renderLogoHtml()}</div>
               <h3 class="card-org-title">WE CAN CHANGE - WCC</h3>
-              <p class="card-org-tagline">মানুষের জন্য, সমাজের জন্য, পরিবর্তনের জন্য।</p>
 
               <div class="card-terms-heading">TERMS AND CONDITIONS</div>
               <div class="card-heading-rule"></div>
@@ -358,13 +356,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function drawWaves(ctx) {
-    // Top-left gold accent shimmer
+    // Top-left gold accent shimmer (kept clear of center title)
     ctx.save();
     ctx.fillStyle = 'rgba(229, 171, 45, 0.28)';
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.lineTo(356, 0);
-    ctx.bezierCurveTo(272, 144, 148, 262, 0, 368);
+    ctx.lineTo(244, 0);
+    ctx.bezierCurveTo(186, 112, 104, 202, 0, 292);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
@@ -373,8 +371,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     ctx.fillStyle = '#A81217';
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.lineTo(348, 0);
-    ctx.bezierCurveTo(264, 142, 140, 256, 0, 358);
+    ctx.lineTo(238, 0);
+    ctx.bezierCurveTo(180, 108, 98, 198, 0, 285);
     ctx.closePath();
     ctx.fill();
 
@@ -382,8 +380,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     ctx.fillStyle = '#4D1619';
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.lineTo(310, 0);
-    ctx.bezierCurveTo(230, 118, 122, 216, 0, 292);
+    ctx.lineTo(205, 0);
+    ctx.bezierCurveTo(150, 92, 82, 170, 0, 238);
     ctx.closePath();
     ctx.fill();
 
@@ -517,23 +515,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     ctx.fillRect(0, 0, 600, 960);
 
     drawWaves(ctx);
-    drawLogoOnCanvas(ctx, logoImg, 300, 106, 192);
+    drawLogoOnCanvas(ctx, logoImg, 300, 90, 152);
 
     ctx.fillStyle = '#1A0B0C';
     ctx.font = '800 29px "League Spartan", "Segoe UI", Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
-    ctx.fillText('WE CAN CHANGE - WCC', 300, 230);
-
-    ctx.fillStyle = '#6B2126';
-    ctx.font = '700 14px "Segoe UI", "Noto Sans Bengali", Arial, sans-serif';
-    ctx.fillText('মানুষের জন্য, সমাজের জন্য, পরিবর্তনের জন্য।', 300, 250);
+    ctx.fillText('WE CAN CHANGE - WCC', 300, 198);
 
     if (side === 'front') {
       const cx = 300;
-      const cy = 392;
-      const outerR = 124;
-      const innerR = 108;
+      const cy = 364;
+      const outerR = 132;
+      const innerR = 116;
 
       // Metallic Gold outer ring + white separator + maroon inner backdrop
       ctx.save();
@@ -570,12 +564,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         const boxSize = innerR * 2;
         let drawW = boxSize;
         let drawH = boxSize;
+        let drawX = cx - drawW / 2;
+        let drawY = cy - drawH / 2;
+
         if (imgRatio > 1) {
           drawW = boxSize * imgRatio;
+          drawX = cx - drawW / 2;
+          drawY = cy - innerR;
         } else {
           drawH = boxSize / imgRatio;
+          drawX = cx - innerR;
+          // Top-biased crop (12% from top) so person's head is never cut off
+          drawY = cy - innerR - (drawH - boxSize) * 0.12;
         }
-        ctx.drawImage(photoImg, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
+        ctx.drawImage(photoImg, drawX, drawY, drawW, drawH);
         ctx.restore();
       } else {
         ctx.fillStyle = '#F4C858';
@@ -689,23 +691,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     } else {
       // BACK CARD
       ctx.fillStyle = '#C78916';
-      ctx.font = '700 32px "Antonio", "Segoe UI", Arial, sans-serif';
+      ctx.font = '700 34px "Antonio", "Segoe UI", Arial, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('TERMS AND CONDITIONS', 300, 290);
+      ctx.fillText('TERMS AND CONDITIONS', 300, 254);
 
       // Accent Rule
-      const ruleGrad = ctx.createLinearGradient(232, 302, 368, 302);
+      const ruleGrad = ctx.createLinearGradient(232, 266, 368, 266);
       ruleGrad.addColorStop(0, '#E5AB2D');
       ruleGrad.addColorStop(0.5, '#4D1619');
       ruleGrad.addColorStop(1, '#E5AB2D');
       ctx.fillStyle = ruleGrad;
-      drawRoundedRect(ctx, 232, 300, 136, 4.5, 2);
+      drawRoundedRect(ctx, 232, 264, 136, 4.5, 2);
       ctx.fill();
 
       ctx.textAlign = 'left';
-      ctx.font = '400 13.8px "Segoe UI", Arial, sans-serif';
+      ctx.font = '400 14.3px "Segoe UI", Arial, sans-serif';
 
-      let curY = 332;
+      let curY = 302;
       for (const bullet of TERMS_BULLETS) {
         ctx.fillStyle = '#C78916';
         ctx.beginPath();
@@ -713,15 +715,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         ctx.fill();
 
         ctx.fillStyle = '#27272A';
-        curY = drawWrappedText(ctx, bullet, 78, curY, 466, 18.5);
-        curY += 8;
+        curY = drawWrappedText(ctx, bullet, 78, curY, 466, 19.5);
+        curY += 10;
       }
 
       // Framed QR Panel
       const qrBoxX = 188;
-      const qrBoxY = Math.max(636, curY + 10);
+      const qrBoxY = Math.max(648, curY + 10);
       const qrBoxW = 224;
-      const qrBoxH = 224;
+      const qrBoxH = 226;
 
       ctx.save();
       ctx.shadowColor = 'rgba(77, 22, 25, 0.12)';
@@ -743,15 +745,15 @@ document.addEventListener('DOMContentLoaded', async () => {
       ctx.fillText('SCAN TO VERIFY', 300, qrBoxY + 28);
 
       if (qrImg) {
-        ctx.drawImage(qrImg, 223, qrBoxY + 36, 154, 154);
+        ctx.drawImage(qrImg, 222, qrBoxY + 36, 156, 156);
       }
 
       const expiryLabel = card.expiryDate ? formatDate(card.expiryDate) : '31 Dec 2031';
       ctx.fillStyle = '#6B7280';
       ctx.font = '700 13px "Segoe UI", Arial, sans-serif';
-      ctx.fillText(`Valid Until: ${expiryLabel}`, 300, qrBoxY + 210);
+      ctx.fillText(`Valid Until: ${expiryLabel}`, 300, qrBoxY + 212);
 
-      drawLogoOnCanvas(ctx, logoImg, 540, 898, 98);
+      drawLogoOnCanvas(ctx, logoImg, 546, 906, 80);
     }
 
     return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
