@@ -69,24 +69,25 @@
 }
 
 .member-card-pair-body {
-  padding: 20px;
+  padding: 24px 20px;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 24px;
-  background: #F1F5F3;
+  gap: 28px;
+  background: #ECEFF1;
 }
 
-/* Exact WCC ID Card (300x480 screen preview = 1:1.6 aspect matching PDF) */
+/* Premium WCC ID Card (320x512 screen preview = 1:1.6 aspect ratio) */
 .wcc-id-card {
   position: relative;
-  width: 300px;
-  height: 480px;
-  background-color: #FFFFFF;
+  width: 320px;
+  height: 512px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FCFBF8 100%);
+  border-radius: 14px;
   overflow: hidden;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.14);
-  font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
-  color: #111111;
+  box-shadow: 0 14px 34px rgba(31, 14, 16, 0.18), 0 0 0 1px rgba(77, 22, 25, 0.08);
+  font-family: 'Segoe UI', Arial, Helvetica, 'Noto Sans Bengali', sans-serif;
+  color: #1F2937;
   flex-shrink: 0;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
@@ -103,12 +104,12 @@
 
 .card-wave-top {
   top: 0;
-  height: 185px;
+  height: 196px;
 }
 
 .card-wave-bottom {
   bottom: 0;
-  height: 120px;
+  height: 126px;
 }
 
 .card-content {
@@ -125,26 +126,31 @@
 .card-logo-box {
   width: 58px;
   height: 58px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 3px 10px rgba(77, 22, 25, 0.14);
+  padding: 3px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
 }
 
 .card-logo-box img {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  border-radius: 50%;
 }
 
 .card-logo-placeholder {
-  width: 52px;
-  height: 52px;
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
-  border: 1.5px dashed #E5AB2D;
+  border: 1.5px dashed #C9911D;
   background: #FFF9EC;
   color: #4D1619;
-  font-size: 0.55rem;
+  font-size: 0.54rem;
   font-weight: 800;
   display: flex;
   align-items: center;
@@ -155,27 +161,45 @@
 
 .card-org-title {
   margin: 0;
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 800;
-  letter-spacing: 0.02em;
-  color: #000000;
+  letter-spacing: 0.04em;
+  color: #1A0B0C;
   text-transform: uppercase;
   text-align: center;
 }
 
+.card-org-tagline {
+  margin: 2px 0 0;
+  font-size: 8.2px;
+  font-weight: 600;
+  color: #6B2126;
+  text-align: center;
+  letter-spacing: 0.01em;
+}
+
 /* Front Card */
-.card-photo-ring {
-  margin-top: 20px;
-  width: 154px;
-  height: 154px;
+.card-photo-outer {
+  margin-top: 14px;
+  width: 152px;
+  height: 152px;
   border-radius: 50%;
-  border: 8px solid #E5AB2D;
+  padding: 6px;
+  background: linear-gradient(135deg, #F4C858 0%, #C68B19 50%, #F4C858 100%);
+  box-shadow: 0 8px 20px rgba(77, 22, 25, 0.22);
+  flex-shrink: 0;
+}
+
+.card-photo-ring {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 2.5px solid #FFFFFF;
   background-color: #4D1619;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
 }
 
 .card-photo-ring img {
@@ -185,131 +209,177 @@
 }
 
 .card-photo-initials {
-  color: #E5AB2D;
-  font-size: 2.2rem;
+  color: #F4C858;
+  font-size: 2.1rem;
   font-weight: 800;
 }
 
 .card-member-name {
-  margin: 16px 0 8px;
-  font-size: 19px;
+  margin: 13px 0 6px;
+  font-size: 18px;
   font-weight: 800;
-  color: #E5AB2D;
+  color: #C78916;
   text-transform: uppercase;
   text-align: center;
-  line-height: 1.15;
-  max-width: 268px;
+  line-height: 1.16;
+  letter-spacing: 0.02em;
+  max-width: 280px;
   word-break: break-word;
 }
 
 .card-designation-pill {
-  background-color: #4D1619;
-  color: #E5AB2D;
+  background: linear-gradient(90deg, #4D1619 0%, #731B21 50%, #4D1619 100%);
+  color: #F6CA5E;
   padding: 5px 22px;
   border-radius: 999px;
-  font-size: 11px;
+  border: 1px solid rgba(229, 171, 45, 0.45);
+  box-shadow: 0 3px 8px rgba(77, 22, 25, 0.2);
+  font-size: 10.5px;
   font-weight: 800;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   text-align: center;
-  max-width: 240px;
-  margin-bottom: 14px;
+  max-width: 252px;
+  margin-bottom: 12px;
 }
 
-.card-front-info {
+.card-front-info-box {
+  width: 248px;
+  background: #FAF7F0;
+  border: 1px solid #EBDAB4;
+  border-radius: 10px;
+  padding: 9px 14px;
   display: grid;
-  grid-template-columns: auto auto auto;
-  gap: 5px 8px;
-  font-size: 11.5px;
-  color: #111111;
+  grid-template-columns: 88px 10px 1fr;
+  gap: 4px 4px;
+  font-size: 10.8px;
+  color: #1F2937;
   align-items: center;
 }
 
 .card-front-info-label {
   font-weight: 700;
+  color: #4D1619;
 }
 
 .card-front-info-colon {
   font-weight: 700;
+  color: #8C6214;
 }
 
 .card-front-info-val {
-  font-weight: 500;
+  font-weight: 700;
+  color: #111827;
 }
 
 .card-signature-block {
   position: absolute;
-  left: 14px;
-  bottom: 14px;
+  left: 16px;
+  bottom: 12px;
   z-index: 3;
   width: 96px;
   text-align: center;
 }
 
 .card-signature-img-wrap {
-  height: 28px;
+  height: 26px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
 }
 
 .card-signature-img-wrap img {
-  max-height: 28px;
+  max-height: 26px;
   max-width: 90px;
   object-fit: contain;
 }
 
 .card-signature-line {
-  border-top: 1.5px dashed #111111;
+  border-top: 1.5px dashed #374151;
   margin: 2px 0 3px;
 }
 
 .card-signature-label {
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 800;
-  letter-spacing: 0.04em;
-  color: #000000;
+  letter-spacing: 0.06em;
+  color: #1A0B0C;
   text-transform: uppercase;
 }
 
 /* Back Card */
 .card-terms-heading {
-  margin: 12px 0 10px;
-  font-size: 16.5px;
+  margin: 10px 0 4px;
+  font-size: 14.5px;
   font-weight: 800;
-  color: #E5AB2D;
+  color: #C78916;
   text-transform: uppercase;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.05em;
   text-align: center;
+}
+
+.card-heading-rule {
+  width: 68px;
+  height: 2.5px;
+  background: linear-gradient(90deg, #E5AB2D, #4D1619, #E5AB2D);
+  border-radius: 999px;
+  margin-bottom: 10px;
 }
 
 .card-terms-list {
   margin: 0;
-  padding: 0 8px 0 22px;
+  padding: 0 8px;
+  list-style: none;
   font-size: 8.3px;
-  line-height: 1.38;
-  color: #111111;
+  line-height: 1.4;
+  color: #27272A;
   text-align: left;
 }
 
 .card-terms-list li {
+  position: relative;
+  padding-left: 13px;
   margin-bottom: 8px;
 }
 
+.card-terms-list li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 4px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: #C78916;
+}
+
+.card-qr-panel {
+  margin-top: auto;
+  margin-bottom: 12px;
+  background: #FFFFFF;
+  border: 1.5px solid #EBDAB4;
+  border-radius: 10px;
+  padding: 6px 12px 7px;
+  box-shadow: 0 4px 12px rgba(77, 22, 25, 0.08);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
 .card-scan-heading {
-  margin: 4px 0 4px;
-  font-size: 13px;
+  margin: 0 0 4px;
+  font-size: 10px;
   font-weight: 800;
-  color: #E5AB2D;
+  letter-spacing: 0.08em;
+  color: #4D1619;
   text-transform: uppercase;
   text-align: center;
 }
 
 .card-qr-box {
-  width: 84px;
-  height: 84px;
+  width: 82px;
+  height: 82px;
   background: #FFFFFF;
-  padding: 2px;
 }
 
 .card-qr-box img {
@@ -317,12 +387,24 @@
   height: 100%;
 }
 
+.card-valid-text {
+  margin-top: 4px;
+  font-size: 7.5px;
+  font-weight: 700;
+  color: #6B7280;
+  letter-spacing: 0.03em;
+}
+
 .card-back-corner-logo {
   position: absolute;
-  right: 10px;
-  bottom: 8px;
-  width: 30px;
-  height: 30px;
+  right: 11px;
+  bottom: 9px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  padding: 2px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
   z-index: 3;
   display: flex;
   align-items: center;
@@ -333,6 +415,11 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+  border-radius: 50%;
+}
+
+.card-back-corner-logo .card-logo-placeholder {
+  font-size: 0.36rem;
 }
 
 @media (max-width: 900px) {
@@ -378,6 +465,7 @@
 
   .wcc-id-card {
     box-shadow: none !important;
+    border-radius: 0 !important;
     margin: 10px auto !important;
     page-break-after: always;
     break-after: page;
