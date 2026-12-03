@@ -143,7 +143,7 @@
   height: 100%;
   object-fit: cover;
   border-radius: 50%;
-  transform: scale(1.08);
+  transform: scale(1.01);
 }
 
 .card-logo-placeholder {
@@ -427,7 +427,7 @@
   height: 100%;
   object-fit: cover;
   border-radius: 50%;
-  transform: scale(1.08);
+  transform: scale(1.01);
 }
 
 .card-back-corner-logo .card-logo-placeholder {

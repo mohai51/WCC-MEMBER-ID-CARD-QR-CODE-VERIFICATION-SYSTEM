@@ -47,10 +47,63 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
+  async function trimLogoMargins(src) {
+    const img = await loadImageElement(src);
+    if (!img || !img.width || !img.height) return src;
+    try {
+      const c = document.createElement('canvas');
+      c.width = img.width;
+      c.height = img.height;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      const { data, width, height } = ctx.getImageData(0, 0, c.width, c.height);
+
+      let minX = width;
+      let minY = height;
+      let maxX = -1;
+      let maxY = -1;
+
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const i = (y * width + x) * 4;
+          const r = data[i];
+          const g = data[i + 1];
+          const b = data[i + 2];
+          const a = data[i + 3];
+          if (a > 20 && (r < 245 || g < 245 || b < 245)) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+
+      if (maxX <= minX || maxY <= minY) return src;
+
+      const cropW = maxX - minX + 1;
+      const cropH = maxY - minY + 1;
+      const side = Math.max(cropW, cropH);
+      const out = document.createElement('canvas');
+      out.width = side;
+      out.height = side;
+      const outCtx = out.getContext('2d');
+      const offsetX = Math.round((side - cropW) / 2);
+      const offsetY = Math.round((side - cropH) / 2);
+      outCtx.drawImage(c, minX, minY, cropW, cropH, offsetX, offsetY, cropW, cropH);
+      return out.toDataURL('image/png');
+    } catch (_e) {
+      return src;
+    }
+  }
+
   async function resolveDefaultAssets() {
     if (!customLogoSrc) {
       const probe = await loadImageElement('/assets/wcc-logo.png');
       if (probe) customLogoSrc = '/assets/wcc-logo.png';
+    }
+    if (customLogoSrc) {
+      customLogoSrc = await trimLogoMargins(customLogoSrc);
     }
     if (!customSigSrc) {
       const probe = await loadImageElement('/assets/chairman-signature.png');
@@ -81,13 +134,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  function handleAssetFileInput(inputEl, storageKey, setterFn) {
+  function handleAssetFileInput(inputEl, storageKey, setterFn, shouldTrimLogo = false) {
     inputEl.addEventListener('change', () => {
       const file = inputEl.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = (ev) => {
-        const dataUrl = ev.target.result;
+      reader.onload = async (ev) => {
+        let dataUrl = ev.target.result;
+        if (shouldTrimLogo) {
+          dataUrl = await trimLogoMargins(dataUrl);
+        }
         try {
           localStorage.setItem(storageKey, dataUrl);
         } catch (_e) {
@@ -101,9 +157,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  handleAssetFileInput(logoAssetInput, STORAGE_LOGO_KEY, (v) => {
-    customLogoSrc = v;
-  });
+  handleAssetFileInput(
+    logoAssetInput,
+    STORAGE_LOGO_KEY,
+    (v) => {
+      customLogoSrc = v;
+    },
+    true
+  );
   handleAssetFileInput(sigAssetInput, STORAGE_SIG_KEY, (v) => {
     customSigSrc = v;
   });
@@ -375,7 +436,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       ctx.beginPath();
       ctx.arc(cx, cy, size / 2, 0, Math.PI * 2);
       ctx.clip();
-      const scale = 1.08;
+      const scale = 1.01;
       const imgRatio = logoImg.width / logoImg.height;
       let drawW = size * scale;
       let drawH = size * scale;
