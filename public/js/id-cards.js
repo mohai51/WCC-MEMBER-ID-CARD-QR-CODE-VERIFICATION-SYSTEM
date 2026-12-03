@@ -151,7 +151,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const safeBlood = escapeHtml(card.bloodGroup);
     const safePhone = escapeHtml(card.mobileNumber);
     const expiryLabel = card.expiryDate ? formatDate(card.expiryDate) : '31 Dec 2031';
-    const nameFontSize = card.fullName.length > 24 ? '15px' : card.fullName.length > 18 ? '16.5px' : '18px';
+    const nameFontSize = card.fullName.length > 24 ? '17.5px' : card.fullName.length > 18 ? '19px' : '21px';
 
     const photoHtml = card.profilePhoto
       ? `<img src="${escapeHtml(card.profilePhoto)}" alt="${safeName}" />`
@@ -373,9 +373,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (logoImg) {
       ctx.save();
       ctx.beginPath();
-      ctx.arc(cx, cy, size / 2 - 4, 0, Math.PI * 2);
+      ctx.arc(cx, cy, size / 2, 0, Math.PI * 2);
       ctx.clip();
-      ctx.drawImage(logoImg, cx - (size / 2 - 4), cy - (size / 2 - 4), size - 8, size - 8);
+      const scale = 1.04;
+      const imgRatio = logoImg.width / logoImg.height;
+      let drawW = size * scale;
+      let drawH = size * scale;
+      if (imgRatio > 1) {
+        drawW = drawH * imgRatio;
+      } else {
+        drawH = drawW / imgRatio;
+      }
+      ctx.drawImage(logoImg, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
       ctx.restore();
       return;
     }
@@ -419,6 +428,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   async function renderCardPngBlob(card, side) {
+    if (document.fonts && document.fonts.ready) {
+      await Promise.all([
+        document.fonts.ready,
+        document.fonts.load('800 30px "League Spartan"').catch(() => {}),
+        document.fonts.load('700 42px "Antonio"').catch(() => {}),
+      ]);
+    }
+
     const [logoImg, sigImg, photoImg, qrImg] = await Promise.all([
       loadImageElement(customLogoSrc),
       loadImageElement(customSigSrc),
@@ -439,26 +456,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     ctx.fillRect(0, 0, 600, 960);
 
     drawWaves(ctx);
-    drawLogoOnCanvas(ctx, logoImg, 300, 84, 144);
+    drawLogoOnCanvas(ctx, logoImg, 300, 86, 162);
 
     ctx.fillStyle = '#1A0B0C';
-    ctx.strokeStyle = '#1A0B0C';
-    ctx.lineWidth = 0.8;
-    ctx.font = '900 29px "Segoe UI Black", "Arial Black", "Segoe UI", Arial, sans-serif';
+    ctx.font = '800 30px "League Spartan", "Segoe UI", Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
-    ctx.fillText('WE CAN CHANGE - WCC', 300, 188);
-    ctx.strokeText('WE CAN CHANGE - WCC', 300, 188);
+    ctx.fillText('WE CAN CHANGE - WCC', 300, 194);
 
     ctx.fillStyle = '#6B2126';
-    ctx.font = '700 14.5px "Segoe UI", "Noto Sans Bengali", Arial, sans-serif';
-    ctx.fillText('মানুষের জন্য, সমাজের জন্য, পরিবর্তনের জন্য।', 300, 210);
+    ctx.font = '700 14px "Segoe UI", "Noto Sans Bengali", Arial, sans-serif';
+    ctx.fillText('মানুষের জন্য, সমাজের জন্য, পরিবর্তনের জন্য।', 300, 214);
 
     if (side === 'front') {
       const cx = 300;
-      const cy = 374;
-      const outerR = 138;
-      const innerR = 122;
+      const cy = 368;
+      const outerR = 132;
+      const innerR = 116;
 
       // Metallic Gold outer ring + white separator + maroon inner backdrop
       ctx.save();
@@ -510,29 +524,26 @@ document.addEventListener('DOMContentLoaded', async () => {
         ctx.fillText(getInitials(card.fullName), cx, cy);
       }
 
-      // Member Full Name
+      // Member Full Name (Antonio)
       const upperName = String(card.fullName || '').toUpperCase();
-      let nameFont = 34;
-      const nameFontFamily = '"Segoe UI Black", "Arial Black", "Segoe UI", Arial, sans-serif';
-      ctx.font = `900 ${nameFont}px ${nameFontFamily}`;
-      while (ctx.measureText(upperName).width > 520 && nameFont > 22) {
+      let nameFont = 42;
+      const antonioFont = '"Antonio", "Segoe UI", Arial, sans-serif';
+      ctx.font = `700 ${nameFont}px ${antonioFont}`;
+      while (ctx.measureText(upperName).width > 520 && nameFont > 26) {
         nameFont -= 2;
-        ctx.font = `900 ${nameFont}px ${nameFontFamily}`;
+        ctx.font = `700 ${nameFont}px ${antonioFont}`;
       }
       ctx.fillStyle = '#C78916';
-      ctx.strokeStyle = '#C78916';
-      ctx.lineWidth = 0.7;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'alphabetic';
-      ctx.fillText(upperName, 300, 562);
-      ctx.strokeText(upperName, 300, 562);
+      ctx.fillText(upperName, 300, 548);
 
-      // Designation Pill with subtle gradient
+      // Designation Pill
       const upperDesig = String(card.designation || 'General Member').toUpperCase();
-      ctx.font = '900 20px "Segoe UI", Arial, sans-serif';
-      const pillW = Math.min(480, Math.max(260, ctx.measureText(upperDesig).width + 82));
+      ctx.font = `700 22px ${antonioFont}`;
+      const pillW = Math.min(480, Math.max(260, ctx.measureText(upperDesig).width + 86));
       const pillX = 300 - pillW / 2;
-      const pillY = 584;
+      const pillY = 568;
       const pillH = 44;
 
       ctx.save();
@@ -559,9 +570,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       // Framed Info Card Box
       const boxX = 68;
-      const boxY = 656;
+      const boxY = 636;
       const boxW = 464;
-      const boxH = 128;
+      const boxH = 122;
       ctx.fillStyle = '#FAF7F0';
       drawRoundedRect(ctx, boxX, boxY, boxW, boxH, 16);
       ctx.fill();
@@ -591,55 +602,49 @@ document.addEventListener('DOMContentLoaded', async () => {
         ctx.fillText(val, boxX + 212, yPos);
       });
 
-      // Chairman signature bottom-left
+      // Chairman signature bottom-left (raised higher above bottom wave)
       if (sigImg) {
-        const sigMaxW = 160;
-        const sigMaxH = 52;
+        const sigMaxW = 165;
+        const sigMaxH = 54;
         const ratio = Math.min(sigMaxW / sigImg.width, sigMaxH / sigImg.height);
         const w = sigImg.width * ratio;
         const h = sigImg.height * ratio;
-        ctx.drawImage(sigImg, 122 - w / 2, 882 - h, w, h);
+        ctx.drawImage(sigImg, 122 - w / 2, 840 - h, w, h);
       }
       ctx.save();
       ctx.strokeStyle = '#374151';
       ctx.lineWidth = 2.5;
       ctx.setLineDash([9, 6]);
       ctx.beginPath();
-      ctx.moveTo(32, 888);
-      ctx.lineTo(212, 888);
+      ctx.moveTo(32, 846);
+      ctx.lineTo(212, 846);
       ctx.stroke();
       ctx.restore();
 
       ctx.fillStyle = '#1A0B0C';
-      ctx.strokeStyle = '#1A0B0C';
-      ctx.lineWidth = 0.5;
-      ctx.font = '900 18.5px "Segoe UI Black", "Arial Black", "Segoe UI", Arial, sans-serif';
+      ctx.font = '700 20px "Antonio", "Segoe UI", Arial, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('CHAIRMAN', 122, 914);
-      ctx.strokeText('CHAIRMAN', 122, 914);
+      ctx.fillText('CHAIRMAN', 122, 872);
     } else {
       // BACK CARD
       ctx.fillStyle = '#C78916';
-      ctx.strokeStyle = '#C78916';
-      ctx.lineWidth = 0.7;
-      ctx.font = '900 28px "Segoe UI Black", "Arial Black", "Segoe UI", Arial, sans-serif';
+      ctx.font = '700 34px "Antonio", "Segoe UI", Arial, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('TERMS AND CONDITIONS', 300, 250);
-      ctx.strokeText('TERMS AND CONDITIONS', 300, 250);
+      ctx.fillText('TERMS AND CONDITIONS', 300, 254);
 
       // Accent Rule
-      const ruleGrad = ctx.createLinearGradient(232, 262, 368, 262);
+      const ruleGrad = ctx.createLinearGradient(232, 266, 368, 266);
       ruleGrad.addColorStop(0, '#E5AB2D');
       ruleGrad.addColorStop(0.5, '#4D1619');
       ruleGrad.addColorStop(1, '#E5AB2D');
       ctx.fillStyle = ruleGrad;
-      drawRoundedRect(ctx, 232, 260, 136, 4.5, 2);
+      drawRoundedRect(ctx, 232, 264, 136, 4.5, 2);
       ctx.fill();
 
       ctx.textAlign = 'left';
-      ctx.font = '400 14.5px "Segoe UI", Arial, sans-serif';
+      ctx.font = '400 14.3px "Segoe UI", Arial, sans-serif';
 
-      let curY = 298;
+      let curY = 300;
       for (const bullet of TERMS_BULLETS) {
         ctx.fillStyle = '#C78916';
         ctx.beginPath();
@@ -647,13 +652,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         ctx.fill();
 
         ctx.fillStyle = '#27272A';
-        curY = drawWrappedText(ctx, bullet, 78, curY, 466, 20);
+        curY = drawWrappedText(ctx, bullet, 78, curY, 466, 19.5);
         curY += 10;
       }
 
       // Framed QR Panel
       const qrBoxX = 188;
-      const qrBoxY = Math.max(650, curY + 10);
+      const qrBoxY = Math.max(652, curY + 10);
       const qrBoxW = 224;
       const qrBoxH = 226;
 
@@ -672,23 +677,20 @@ document.addEventListener('DOMContentLoaded', async () => {
       ctx.stroke();
 
       ctx.fillStyle = '#4D1619';
-      ctx.strokeStyle = '#4D1619';
-      ctx.lineWidth = 0.5;
-      ctx.font = '900 17.5px "Segoe UI Black", "Arial Black", "Segoe UI", Arial, sans-serif';
+      ctx.font = '700 22px "Antonio", "Segoe UI", Arial, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('SCAN TO VERIFY', 300, qrBoxY + 26);
-      ctx.strokeText('SCAN TO VERIFY', 300, qrBoxY + 26);
+      ctx.fillText('SCAN TO VERIFY', 300, qrBoxY + 28);
 
       if (qrImg) {
-        ctx.drawImage(qrImg, 220, qrBoxY + 34, 160, 160);
+        ctx.drawImage(qrImg, 222, qrBoxY + 36, 156, 156);
       }
 
       const expiryLabel = card.expiryDate ? formatDate(card.expiryDate) : '31 Dec 2031';
       ctx.fillStyle = '#6B7280';
       ctx.font = '700 13px "Segoe UI", Arial, sans-serif';
-      ctx.fillText(`Valid Until: ${expiryLabel}`, 300, qrBoxY + 214);
+      ctx.fillText(`Valid Until: ${expiryLabel}`, 300, qrBoxY + 212);
 
-      drawLogoOnCanvas(ctx, logoImg, 546, 906, 78);
+      drawLogoOnCanvas(ctx, logoImg, 544, 904, 84);
     }
 
     return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
