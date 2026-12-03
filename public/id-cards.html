@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Auto ID Card Generator | We Can Change (WCC)</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/id-cards.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <div class="admin-shell">
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="wcc-logo-slot sm" aria-label="Official WCC Logo Placeholder">WCC<br />LOGO</div>
+        <div>
+          <h2 class="sidebar-brand-title">WCC Admin</h2>
+          <p class="sidebar-brand-sub">ID Verification System</p>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Admin Navigation">
+        <a href="/dashboard.html" class="nav-link">Dashboard</a>
+        <a href="/members.html" class="nav-link">All Members</a>
+        <a href="/add-member.html" class="nav-link">Add New Member</a>
+        <a href="/import-sheet.html" class="nav-link">Import Google Sheet</a>
+        <a href="/id-cards.html" class="nav-link active">ID Card Generator</a>
+        <a href="/qr-management.html" class="nav-link">QR Code Management</a>
+        <button type="button" id="logoutBtn" class="nav-link nav-link-logout">Logout</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        We Can Change (WCC), Bangladesh
+      </div>
+    </aside>
+
+    <div class="admin-main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Open menu">&#9776;</button>
+          <h1 class="page-title">Auto ID Card Generator</h1>
+        </div>
+        <div class="topbar-right">
+          <span id="adminEmailDisplay" class="admin-email-pill">Admin</span>
+          <a href="/api/admin/members/export-csv" class="btn btn-secondary btn-sm">Export Members CSV</a>
+          <button type="button" id="printAllCardsBtn" class="btn btn-primary btn-sm">Print / Save PDF</button>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <div id="cardsAlert" class="alert hidden no-print"></div>
+
+        <!-- Optional Official Logo & Chairman Signature Upload -->
+        <section class="panel no-print">
+          <div class="panel-header">
+            <h2 class="panel-title">Card Branding Assets (Logo &amp; Chairman Signature)</h2>
+            <button type="button" id="resetBrandAssetsBtn" class="btn btn-secondary btn-sm">Reset Assets</button>
+          </div>
+          <div class="panel-body">
+            <div class="brand-assets-grid">
+              <div class="asset-upload-row">
+                <div id="logoAssetThumb" class="asset-thumb">WCC<br />Logo</div>
+                <div style="flex: 1;">
+                  <label for="logoAssetInput" class="form-label" style="display: block; margin-bottom: 4px;">
+                    Official WCC Logo (PNG/JPG)
+                  </label>
+                  <input type="file" id="logoAssetInput" class="form-control" accept="image/png,image/jpeg,image/webp" />
+                  <span class="form-help">Optional: auto-loads <code>/assets/wcc-logo.png</code> if placed in repo, or select here once.</span>
+                </div>
+              </div>
+
+              <div class="asset-upload-row">
+                <div id="sigAssetThumb" class="asset-thumb">Sign</div>
+                <div style="flex: 1;">
+                  <label for="sigAssetInput" class="form-label" style="display: block; margin-bottom: 4px;">
+                    Chairman Signature (Transparent PNG/JPG)
+                  </label>
+                  <input type="file" id="sigAssetInput" class="form-control" accept="image/png,image/jpeg,image/webp" />
+                  <span class="form-help">Optional: auto-loads <code>/assets/chairman-signature.png</code> if placed in repo, or select here once.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Filter & Batch Actions -->
+        <section class="panel no-print">
+          <div class="panel-body">
+            <div class="id-cards-toolbar">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="cardSearchInput" class="form-label">Search Members</label>
+                <input
+                  type="search"
+                  id="cardSearchInput"
+                  class="form-control"
+                  placeholder="Search by Full Name, Member ID, or Phone Number..."
+                />
+              </div>
+
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="cardStatusFilter" class="form-label">Status Filter</label>
+                <select id="cardStatusFilter" class="form-control">
+                  <option value="active">Active Only</option>
+                  <option value="all">All Members</option>
+                  <option value="inactive">Inactive</option>
+                  <option value="expired">Expired</option>
+                </select>
+              </div>
+
+              <button type="button" id="loadCardsBtn" class="btn btn-secondary">Refresh Cards</button>
+              <button type="button" id="downloadAllPngBtn" class="btn btn-gold">Download All PNGs</button>
+            </div>
+            <div id="cardsCountText" class="form-help" style="margin-top: 10px;"></div>
+          </div>
+        </section>
+
+        <div id="cardsContainer" class="cards-collection">
+          <div class="panel panel-body loading-text">Generating member ID cards...</div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/auth.js"></script>
+  <script src="/js/id-cards.js"></script>
+</body>
+</html>

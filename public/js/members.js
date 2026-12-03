@@ -127,6 +127,7 @@ document.addEventListener('DOMContentLoaded', async () => {
               <td>
                 <div class="table-actions">
                   <a href="/member-details.html?id=${encodeURIComponent(m._id)}" class="btn btn-secondary btn-sm">View</a>
+                  <a href="/id-cards.html?id=${encodeURIComponent(m._id)}" class="btn btn-gold btn-sm">ID Card</a>
                   <a href="/add-member.html?id=${encodeURIComponent(m._id)}" class="btn btn-secondary btn-sm">Edit</a>
                   <button type="button" class="btn btn-secondary btn-sm" data-action="qr" data-id="${escapeHtml(m._id)}">Generate QR</button>
                   <a href="/api/admin/members/${encodeURIComponent(m._id)}/qrcode?format=png" class="btn btn-primary btn-sm">Download QR</a>

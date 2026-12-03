@@ -24,6 +24,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const toggleStatusBtn = document.getElementById('toggleStatusBtn');
   const deleteMemberBtn = document.getElementById('deleteMemberBtn');
   const downloadQrPngBtn = document.getElementById('downloadQrPngBtn');
+  const openIdCardBtn = document.getElementById('openIdCardBtn');
   const copyVerifyUrlBtn = document.getElementById('copyVerifyUrlBtn');
   const openPublicVerifyBtn = document.getElementById('openPublicVerifyBtn');
   const regenerateQrBtn = document.getElementById('regenerateQrBtn');
@@ -100,6 +101,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('detailVerifyUrl').textContent = data.verificationUrl;
 
     editMemberLink.href = `/add-member.html?id=${encodeURIComponent(m._id)}`;
+    if (openIdCardBtn) {
+      openIdCardBtn.href = `/id-cards.html?id=${encodeURIComponent(m._id)}`;
+    }
     downloadQrPngBtn.href = `/api/admin/members/${encodeURIComponent(m._id)}/qrcode?format=png`;
     openPublicVerifyBtn.href = data.verificationUrl;
 

@@ -22,6 +22,7 @@ const ADMIN_HTML_PAGES = new Set([
   '/member-details.html',
   '/qr-management.html',
   '/import-sheet.html',
+  '/id-cards.html',
 ]);
 
 function resolveSessionSecret(isProduction) {

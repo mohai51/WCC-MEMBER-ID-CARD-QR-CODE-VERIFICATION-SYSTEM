@@ -63,44 +63,60 @@ async function resolveMemberPhoto(req) {
   return `data:${fetched.mimetype};base64,${fetched.buffer.toString('base64')}`;
 }
 
+function buildMemberFilterQuery(queryParams) {
+  const search = typeof queryParams.search === 'string' ? queryParams.search.trim() : '';
+  const designation =
+    typeof queryParams.designation === 'string' ? queryParams.designation.trim() : '';
+  const status =
+    typeof queryParams.status === 'string' ? queryParams.status.trim().toLowerCase() : '';
+
+  const query = {};
+  const startOfToday = getStartOfToday();
+
+  if (search) {
+    const regex = new RegExp(escapeRegex(search), 'i');
+    query.$or = [
+      { fullName: regex },
+      { memberId: regex },
+      { mobileNumber: regex },
+    ];
+  }
+
+  if (designation && designation !== 'all') {
+    query.designation = new RegExp(`^${escapeRegex(designation)}$`, 'i');
+  }
+
+  if (status === 'active') {
+    query.status = 'active';
+    query.$and = [
+      {
+        $or: [{ expiryDate: null }, { expiryDate: { $gte: startOfToday } }],
+      },
+    ];
+  } else if (status === 'inactive') {
+    query.status = 'inactive';
+  } else if (status === 'expired') {
+    query.status = 'active';
+    query.expiryDate = { $ne: null, $lt: startOfToday };
+  }
+
+  return query;
+}
+
+function escapeCsvCell(value) {
+  const str = value === null || value === undefined ? '' : String(value);
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
 // GET /api/admin/members
 router.get('/', async (req, res, next) => {
   try {
-    const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
-    const designation = typeof req.query.designation === 'string' ? req.query.designation.trim() : '';
-    const status = typeof req.query.status === 'string' ? req.query.status.trim().toLowerCase() : '';
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 10));
-
-    const query = {};
-    const startOfToday = getStartOfToday();
-
-    if (search) {
-      const regex = new RegExp(escapeRegex(search), 'i');
-      query.$or = [
-        { fullName: regex },
-        { memberId: regex },
-        { mobileNumber: regex },
-      ];
-    }
-
-    if (designation && designation !== 'all') {
-      query.designation = new RegExp(`^${escapeRegex(designation)}$`, 'i');
-    }
-
-    if (status === 'active') {
-      query.status = 'active';
-      query.$and = [
-        {
-          $or: [{ expiryDate: null }, { expiryDate: { $gte: startOfToday } }],
-        },
-      ];
-    } else if (status === 'inactive') {
-      query.status = 'inactive';
-    } else if (status === 'expired') {
-      query.status = 'active';
-      query.expiryDate = { $ne: null, $lt: startOfToday };
-    }
+    const query = buildMemberFilterQuery(req.query);
 
     const skip = (page - 1) * limit;
 
@@ -358,6 +374,108 @@ router.post('/sheet-preview', async (req, res, next) => {
     if (err.status) {
       return res.status(err.status).json({ error: err.message });
     }
+    next(err);
+  }
+});
+
+// GET /api/admin/members/export-csv
+router.get('/export-csv', async (req, res, next) => {
+  try {
+    const query = buildMemberFilterQuery(req.query);
+    const members = await Member.find(query).sort({ createdAt: -1 }).lean();
+
+    const header = [
+      'Full Name',
+      'Member ID',
+      'Designation',
+      'Blood Group',
+      'Phone Number',
+      'Email',
+      'Issue Date',
+      'Expiry Date',
+      'Status',
+      'Verification URL',
+      'Has Photo',
+    ];
+
+    const lines = [header.map(escapeCsvCell).join(',')];
+
+    for (const m of members) {
+      const verificationUrl = buildVerificationUrl(req, m.verificationToken);
+      const issueDate = m.issueDate ? new Date(m.issueDate).toISOString().slice(0, 10) : '';
+      const expiryDate = m.expiryDate ? new Date(m.expiryDate).toISOString().slice(0, 10) : '';
+      const effectiveStatus = m.status === 'inactive' ? 'inactive' : isMemberExpired(m) ? 'expired' : 'active';
+
+      lines.push(
+        [
+          m.fullName,
+          m.memberId,
+          m.designation,
+          m.bloodGroup,
+          m.mobileNumber,
+          m.email,
+          issueDate,
+          expiryDate,
+          effectiveStatus,
+          verificationUrl,
+          m.profilePhoto ? 'Yes' : 'No',
+        ]
+          .map(escapeCsvCell)
+          .join(',')
+      );
+    }
+
+    const csvContent = `\uFEFF${lines.join('\r\n')}`;
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="wcc-members.csv"');
+    res.send(csvContent);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/admin/members/id-card-batch
+router.get('/id-card-batch', async (req, res, next) => {
+  try {
+    const singleId = typeof req.query.id === 'string' ? req.query.id.trim() : '';
+    let members;
+
+    if (singleId) {
+      if (!mongoose.isValidObjectId(singleId)) {
+        return res.status(404).json({ error: 'Member not found.' });
+      }
+      const doc = await Member.findById(singleId).lean();
+      if (!doc) {
+        return res.status(404).json({ error: 'Member not found.' });
+      }
+      members = [doc];
+    } else {
+      const query = buildMemberFilterQuery(req.query);
+      members = await Member.find(query).sort({ createdAt: -1 }).lean();
+    }
+
+    const cards = await Promise.all(
+      members.map(async (m) => {
+        const verificationUrl = buildVerificationUrl(req, m.verificationToken);
+        const qrDataUrl = await QRCode.toDataURL(verificationUrl, {
+          width: 480,
+          margin: 1,
+          errorCorrectionLevel: 'H',
+          color: {
+            dark: '#06452F',
+            light: '#FFFFFF',
+          },
+        });
+        return {
+          ...formatAdminMember(m),
+          verificationUrl,
+          qrDataUrl,
+        };
+      })
+    );
+
+    res.json({ total: cards.length, cards });
+  } catch (err) {
     next(err);
   }
 });
