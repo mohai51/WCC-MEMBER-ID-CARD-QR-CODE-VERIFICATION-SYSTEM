@@ -120,12 +120,12 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 16px 20px 14px;
+  padding: 8px 18px 12px;
 }
 
 .card-logo-box {
-  width: 86px;
-  height: 86px;
+  width: 102px;
+  height: 102px;
   border-radius: 50%;
   background: #FFFFFF;
   box-shadow: 0 4px 14px rgba(77, 22, 25, 0.18);
@@ -143,7 +143,7 @@
   height: 100%;
   object-fit: cover;
   border-radius: 50%;
-  transform: scale(1.04);
+  transform: scale(1.08);
 }
 
 .card-logo-placeholder {
@@ -185,11 +185,11 @@
 
 /* Front Card */
 .card-photo-outer {
-  margin-top: 8px;
-  width: 138px;
-  height: 138px;
+  margin-top: 6px;
+  width: 132px;
+  height: 132px;
   border-radius: 50%;
-  padding: 6px;
+  padding: 5px;
   background: linear-gradient(135deg, #F4C858 0%, #C68B19 50%, #F4C858 100%);
   box-shadow: 0 8px 20px rgba(77, 22, 25, 0.22);
   flex-shrink: 0;
@@ -220,9 +220,9 @@
 }
 
 .card-member-name {
-  margin: 10px 0 6px;
+  margin: 8px 0 5px;
   font-family: 'Antonio', 'Segoe UI', Arial, sans-serif;
-  font-size: 21px;
+  font-size: 20.5px;
   font-weight: 700;
   color: #C78916;
   text-transform: uppercase;
@@ -236,18 +236,18 @@
 .card-designation-pill {
   background: linear-gradient(90deg, #4D1619 0%, #731B21 50%, #4D1619 100%);
   color: #F6CA5E;
-  padding: 5px 24px;
+  padding: 4px 24px;
   border-radius: 999px;
   border: 1px solid rgba(229, 171, 45, 0.45);
   box-shadow: 0 3px 8px rgba(77, 22, 25, 0.2);
   font-family: 'Antonio', 'Segoe UI', Arial, sans-serif;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   text-align: center;
   max-width: 252px;
-  margin-bottom: 9px;
+  margin-bottom: 8px;
 }
 
 .card-front-info-box {
@@ -255,11 +255,11 @@
   background: #FAF7F0;
   border: 1px solid #EBDAB4;
   border-radius: 10px;
-  padding: 8px 14px;
+  padding: 7px 14px;
   display: grid;
   grid-template-columns: 88px 10px 1fr;
-  gap: 3px 4px;
-  font-size: 10.6px;
+  gap: 2px 4px;
+  font-size: 10.4px;
   color: #1F2937;
   align-items: center;
 }
@@ -317,9 +317,9 @@
 
 /* Back Card */
 .card-terms-heading {
-  margin: 7px 0 3px;
+  margin: 6px 0 3px;
   font-family: 'Antonio', 'Segoe UI', Arial, sans-serif;
-  font-size: 17.5px;
+  font-size: 16.5px;
   font-weight: 700;
   color: #C78916;
   text-transform: uppercase;
@@ -332,23 +332,23 @@
   height: 2.5px;
   background: linear-gradient(90deg, #E5AB2D, #4D1619, #E5AB2D);
   border-radius: 999px;
-  margin-bottom: 10px;
+  margin-bottom: 7px;
 }
 
 .card-terms-list {
   margin: 0;
   padding: 0 8px;
   list-style: none;
-  font-size: 8.3px;
-  line-height: 1.4;
+  font-size: 7.8px;
+  line-height: 1.34;
   color: #27272A;
   text-align: left;
 }
 
 .card-terms-list li {
   position: relative;
-  padding-left: 13px;
-  margin-bottom: 8px;
+  padding-left: 12px;
+  margin-bottom: 6px;
 }
 
 .card-terms-list li::before {
@@ -364,11 +364,11 @@
 
 .card-qr-panel {
   margin-top: auto;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
   background: #FFFFFF;
   border: 1.5px solid #EBDAB4;
   border-radius: 10px;
-  padding: 6px 12px 7px;
+  padding: 5px 12px 6px;
   box-shadow: 0 4px 12px rgba(77, 22, 25, 0.08);
   display: flex;
   flex-direction: column;
@@ -376,9 +376,9 @@
 }
 
 .card-scan-heading {
-  margin: 0 0 4px;
+  margin: 0 0 3px;
   font-family: 'Antonio', 'Segoe UI', Arial, sans-serif;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: #4D1619;
@@ -387,8 +387,8 @@
 }
 
 .card-qr-box {
-  width: 82px;
-  height: 82px;
+  width: 78px;
+  height: 78px;
   background: #FFFFFF;
 }
 
@@ -407,10 +407,10 @@
 
 .card-back-corner-logo {
   position: absolute;
-  right: 10px;
+  right: 8px;
   bottom: 8px;
-  width: 44px;
-  height: 44px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   background: #FFFFFF;
   padding: 0;
@@ -427,7 +427,7 @@
   height: 100%;
   object-fit: cover;
   border-radius: 50%;
-  transform: scale(1.04);
+  transform: scale(1.08);
 }
 
 .card-back-corner-logo .card-logo-placeholder {
