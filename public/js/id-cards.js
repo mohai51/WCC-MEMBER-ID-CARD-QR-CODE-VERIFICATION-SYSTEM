@@ -439,23 +439,26 @@ document.addEventListener('DOMContentLoaded', async () => {
     ctx.fillRect(0, 0, 600, 960);
 
     drawWaves(ctx);
-    drawLogoOnCanvas(ctx, logoImg, 300, 84, 110);
+    drawLogoOnCanvas(ctx, logoImg, 300, 84, 144);
 
     ctx.fillStyle = '#1A0B0C';
-    ctx.font = '800 28px "Segoe UI", Arial, sans-serif';
+    ctx.strokeStyle = '#1A0B0C';
+    ctx.lineWidth = 0.8;
+    ctx.font = '900 29px "Segoe UI Black", "Arial Black", "Segoe UI", Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
-    ctx.fillText('WE CAN CHANGE - WCC', 300, 174);
+    ctx.fillText('WE CAN CHANGE - WCC', 300, 188);
+    ctx.strokeText('WE CAN CHANGE - WCC', 300, 188);
 
     ctx.fillStyle = '#6B2126';
-    ctx.font = '600 15px "Segoe UI", "Noto Sans Bengali", Arial, sans-serif';
-    ctx.fillText('মানুষের জন্য, সমাজের জন্য, পরিবর্তনের জন্য।', 300, 198);
+    ctx.font = '700 14.5px "Segoe UI", "Noto Sans Bengali", Arial, sans-serif';
+    ctx.fillText('মানুষের জন্য, সমাজের জন্য, পরিবর্তনের জন্য।', 300, 210);
 
     if (side === 'front') {
       const cx = 300;
-      const cy = 362;
-      const outerR = 144;
-      const innerR = 128;
+      const cy = 374;
+      const outerR = 138;
+      const innerR = 122;
 
       // Metallic Gold outer ring + white separator + maroon inner backdrop
       ctx.save();
@@ -509,23 +512,27 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       // Member Full Name
       const upperName = String(card.fullName || '').toUpperCase();
-      let nameFont = 35;
-      ctx.font = `800 ${nameFont}px "Segoe UI", Arial, sans-serif`;
+      let nameFont = 34;
+      const nameFontFamily = '"Segoe UI Black", "Arial Black", "Segoe UI", Arial, sans-serif';
+      ctx.font = `900 ${nameFont}px ${nameFontFamily}`;
       while (ctx.measureText(upperName).width > 520 && nameFont > 22) {
         nameFont -= 2;
-        ctx.font = `800 ${nameFont}px "Segoe UI", Arial, sans-serif`;
+        ctx.font = `900 ${nameFont}px ${nameFontFamily}`;
       }
       ctx.fillStyle = '#C78916';
+      ctx.strokeStyle = '#C78916';
+      ctx.lineWidth = 0.7;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'alphabetic';
-      ctx.fillText(upperName, 300, 560);
+      ctx.fillText(upperName, 300, 562);
+      ctx.strokeText(upperName, 300, 562);
 
       // Designation Pill with subtle gradient
       const upperDesig = String(card.designation || 'General Member').toUpperCase();
-      ctx.font = '800 20px "Segoe UI", Arial, sans-serif';
+      ctx.font = '900 20px "Segoe UI", Arial, sans-serif';
       const pillW = Math.min(480, Math.max(260, ctx.measureText(upperDesig).width + 82));
       const pillX = 300 - pillW / 2;
-      const pillY = 582;
+      const pillY = 584;
       const pillH = 44;
 
       ctx.save();
@@ -604,29 +611,35 @@ document.addEventListener('DOMContentLoaded', async () => {
       ctx.restore();
 
       ctx.fillStyle = '#1A0B0C';
-      ctx.font = '800 18px "Segoe UI", Arial, sans-serif';
+      ctx.strokeStyle = '#1A0B0C';
+      ctx.lineWidth = 0.5;
+      ctx.font = '900 18.5px "Segoe UI Black", "Arial Black", "Segoe UI", Arial, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('CHAIRMAN', 122, 914);
+      ctx.strokeText('CHAIRMAN', 122, 914);
     } else {
       // BACK CARD
       ctx.fillStyle = '#C78916';
-      ctx.font = '800 28px "Segoe UI", Arial, sans-serif';
+      ctx.strokeStyle = '#C78916';
+      ctx.lineWidth = 0.7;
+      ctx.font = '900 28px "Segoe UI Black", "Arial Black", "Segoe UI", Arial, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('TERMS AND CONDITIONS', 300, 242);
+      ctx.fillText('TERMS AND CONDITIONS', 300, 250);
+      ctx.strokeText('TERMS AND CONDITIONS', 300, 250);
 
       // Accent Rule
-      const ruleGrad = ctx.createLinearGradient(232, 254, 368, 254);
+      const ruleGrad = ctx.createLinearGradient(232, 262, 368, 262);
       ruleGrad.addColorStop(0, '#E5AB2D');
       ruleGrad.addColorStop(0.5, '#4D1619');
       ruleGrad.addColorStop(1, '#E5AB2D');
       ctx.fillStyle = ruleGrad;
-      drawRoundedRect(ctx, 232, 252, 136, 4.5, 2);
+      drawRoundedRect(ctx, 232, 260, 136, 4.5, 2);
       ctx.fill();
 
       ctx.textAlign = 'left';
-      ctx.font = '400 14.8px "Segoe UI", Arial, sans-serif';
+      ctx.font = '400 14.5px "Segoe UI", Arial, sans-serif';
 
-      let curY = 286;
+      let curY = 298;
       for (const bullet of TERMS_BULLETS) {
         ctx.fillStyle = '#C78916';
         ctx.beginPath();
@@ -634,15 +647,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         ctx.fill();
 
         ctx.fillStyle = '#27272A';
-        curY = drawWrappedText(ctx, bullet, 78, curY, 466, 20.5);
-        curY += 11;
+        curY = drawWrappedText(ctx, bullet, 78, curY, 466, 20);
+        curY += 10;
       }
 
       // Framed QR Panel
       const qrBoxX = 188;
-      const qrBoxY = Math.max(648, curY + 10);
+      const qrBoxY = Math.max(650, curY + 10);
       const qrBoxW = 224;
-      const qrBoxH = 228;
+      const qrBoxH = 226;
 
       ctx.save();
       ctx.shadowColor = 'rgba(77, 22, 25, 0.12)';
@@ -659,9 +672,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       ctx.stroke();
 
       ctx.fillStyle = '#4D1619';
-      ctx.font = '800 17px "Segoe UI", Arial, sans-serif';
+      ctx.strokeStyle = '#4D1619';
+      ctx.lineWidth = 0.5;
+      ctx.font = '900 17.5px "Segoe UI Black", "Arial Black", "Segoe UI", Arial, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('SCAN TO VERIFY', 300, qrBoxY + 26);
+      ctx.strokeText('SCAN TO VERIFY', 300, qrBoxY + 26);
 
       if (qrImg) {
         ctx.drawImage(qrImg, 220, qrBoxY + 34, 160, 160);
@@ -672,7 +688,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       ctx.font = '700 13px "Segoe UI", Arial, sans-serif';
       ctx.fillText(`Valid Until: ${expiryLabel}`, 300, qrBoxY + 214);
 
-      drawLogoOnCanvas(ctx, logoImg, 548, 910, 62);
+      drawLogoOnCanvas(ctx, logoImg, 546, 906, 78);
     }
 
     return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));

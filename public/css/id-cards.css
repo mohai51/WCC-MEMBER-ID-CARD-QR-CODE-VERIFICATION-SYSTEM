@@ -124,16 +124,16 @@
 }
 
 .card-logo-box {
-  width: 58px;
-  height: 58px;
+  width: 76px;
+  height: 76px;
   border-radius: 50%;
   background: #FFFFFF;
-  box-shadow: 0 3px 10px rgba(77, 22, 25, 0.14);
+  box-shadow: 0 4px 12px rgba(77, 22, 25, 0.16);
   padding: 3px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 6px;
+  margin-bottom: 5px;
 }
 
 .card-logo-box img {
@@ -161,9 +161,10 @@
 
 .card-org-title {
   margin: 0;
-  font-size: 14.5px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
+  font-family: 'Segoe UI Black', 'Arial Black', 'Segoe UI', Arial, sans-serif;
+  font-size: 15.5px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
   color: #1A0B0C;
   text-transform: uppercase;
   text-align: center;
@@ -171,8 +172,8 @@
 
 .card-org-tagline {
   margin: 2px 0 0;
-  font-size: 8.2px;
-  font-weight: 600;
+  font-size: 8px;
+  font-weight: 700;
   color: #6B2126;
   text-align: center;
   letter-spacing: 0.01em;
@@ -180,9 +181,9 @@
 
 /* Front Card */
 .card-photo-outer {
-  margin-top: 14px;
-  width: 152px;
-  height: 152px;
+  margin-top: 10px;
+  width: 146px;
+  height: 146px;
   border-radius: 50%;
   padding: 6px;
   background: linear-gradient(135deg, #F4C858 0%, #C68B19 50%, #F4C858 100%);
@@ -215,13 +216,14 @@
 }
 
 .card-member-name {
-  margin: 13px 0 6px;
+  margin: 11px 0 6px;
+  font-family: 'Segoe UI Black', 'Arial Black', 'Segoe UI', Arial, sans-serif;
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 900;
   color: #C78916;
   text-transform: uppercase;
   text-align: center;
-  line-height: 1.16;
+  line-height: 1.15;
   letter-spacing: 0.02em;
   max-width: 280px;
   word-break: break-word;
@@ -235,12 +237,12 @@
   border: 1px solid rgba(229, 171, 45, 0.45);
   box-shadow: 0 3px 8px rgba(77, 22, 25, 0.2);
   font-size: 10.5px;
-  font-weight: 800;
+  font-weight: 900;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   text-align: center;
   max-width: 252px;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .card-front-info-box {
@@ -300,8 +302,9 @@
 }
 
 .card-signature-label {
-  font-size: 9px;
-  font-weight: 800;
+  font-family: 'Segoe UI Black', 'Arial Black', 'Segoe UI', Arial, sans-serif;
+  font-size: 9.5px;
+  font-weight: 900;
   letter-spacing: 0.06em;
   color: #1A0B0C;
   text-transform: uppercase;
@@ -309,12 +312,13 @@
 
 /* Back Card */
 .card-terms-heading {
-  margin: 10px 0 4px;
-  font-size: 14.5px;
-  font-weight: 800;
+  margin: 8px 0 4px;
+  font-family: 'Segoe UI Black', 'Arial Black', 'Segoe UI', Arial, sans-serif;
+  font-size: 15px;
+  font-weight: 900;
   color: #C78916;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   text-align: center;
 }
 
@@ -368,9 +372,10 @@
 
 .card-scan-heading {
   margin: 0 0 4px;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
+  font-family: 'Segoe UI Black', 'Arial Black', 'Segoe UI', Arial, sans-serif;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.07em;
   color: #4D1619;
   text-transform: uppercase;
   text-align: center;
@@ -397,14 +402,14 @@
 
 .card-back-corner-logo {
   position: absolute;
-  right: 11px;
-  bottom: 9px;
-  width: 32px;
-  height: 32px;
+  right: 10px;
+  bottom: 8px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   background: #FFFFFF;
   padding: 2px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
   z-index: 3;
   display: flex;
   align-items: center;
