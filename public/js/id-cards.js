@@ -24,6 +24,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const statusFilter = document.getElementById('cardStatusFilter');
   const loadCardsBtn = document.getElementById('loadCardsBtn');
   const printAllCardsBtn = document.getElementById('printAllCardsBtn');
+  const downloadAllPdfBtn = document.getElementById('downloadAllPdfBtn');
   const downloadAllPngBtn = document.getElementById('downloadAllPngBtn');
 
   const logoAssetInput = document.getElementById('logoAssetInput');
@@ -205,38 +206,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     return `<div class="card-logo-placeholder">WCC<br />LOGO</div>`;
   }
 
-  function getPhotoStorageKey(cardId) {
-    return `wcc_photo_pos_${cardId}`;
-  }
-
-  function getPhotoPos(cardId) {
-    const fallback = { x: 50, y: 12, zoom: 1 };
-    try {
-      const raw = localStorage.getItem(getPhotoStorageKey(cardId));
-      if (!raw) return fallback;
-      const parsed = JSON.parse(raw);
-      return {
-        x: Math.min(100, Math.max(0, Number(parsed.x ?? 50))),
-        y: Math.min(100, Math.max(0, Number(parsed.y ?? 12))),
-        zoom: Math.min(2.2, Math.max(1, Number(parsed.zoom ?? 1))),
-      };
-    } catch (_e) {
-      return fallback;
-    }
-  }
-
-  function savePhotoPos(cardId, pos) {
-    try {
-      localStorage.setItem(getPhotoStorageKey(cardId), JSON.stringify(pos));
-    } catch (_e) {
-      // Ignore storage quota errors
-    }
-  }
-
-  function getPhotoStyleString(pos) {
-    return `object-position: ${pos.x}% ${pos.y}%; transform-origin: ${pos.x}% ${pos.y}%; transform: scale(${pos.zoom});`;
-  }
-
   function buildCardPairHtml(card, idx) {
     const safeName = escapeHtml(card.fullName);
     const safeMemberId = escapeHtml(card.memberId);
@@ -245,25 +214,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     const safePhone = escapeHtml(card.mobileNumber);
     const expiryLabel = card.expiryDate ? formatDate(card.expiryDate) : '31 Dec 2031';
     const nameFontSize = card.fullName.length > 24 ? '17.5px' : card.fullName.length > 18 ? '19px' : '21px';
-    const pos = getPhotoPos(card._id);
-    const hasPhoto = Boolean(card.profilePhoto);
 
-    const photoHtml = hasPhoto
-      ? `<img src="${escapeHtml(card.profilePhoto)}" alt="${safeName}" style="${getPhotoStyleString(pos)}" />`
+    const photoHtml = card.profilePhoto
+      ? `<img src="${escapeHtml(card.profilePhoto)}" alt="${safeName}" />`
       : `<span class="card-photo-initials">${escapeHtml(getInitials(card.fullName))}</span>`;
 
     const sigHtml = customSigSrc ? `<img src="${escapeHtml(customSigSrc)}" alt="Chairman Signature" />` : '';
-
-    const photoControlsHtml = hasPhoto
-      ? `<div class="card-photo-controls no-print">
-           <span>Drag photo</span>
-           <label style="display: inline-flex; align-items: center; gap: 5px;">
-             Zoom
-             <input type="range" class="photo-zoom-slider" data-idx="${idx}" min="1" max="2.2" step="0.05" value="${pos.zoom}" />
-           </label>
-           <button type="button" class="btn btn-secondary btn-sm photo-reset-btn" data-idx="${idx}" style="padding: 3px 8px; font-size: 0.74rem;">Reset</button>
-         </div>`
-      : '';
 
     return `
       <article class="member-card-pair" data-card-index="${idx}">
@@ -274,80 +230,76 @@ document.addEventListener('DOMContentLoaded', async () => {
             ${getStatusBadgeHtml(card)}
           </div>
           <div class="table-actions">
-            <button type="button" class="btn btn-primary btn-sm" data-dl="front" data-idx="${idx}">Download Front PNG</button>
-            <button type="button" class="btn btn-secondary btn-sm" data-dl="back" data-idx="${idx}">Download Back PNG</button>
+            <button type="button" class="btn btn-primary btn-sm" data-dl="pdf" data-idx="${idx}">Download PDF (2 Pages)</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-dl="front" data-idx="${idx}">Front PNG</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-dl="back" data-idx="${idx}">Back PNG</button>
             <a href="/member-details.html?id=${encodeURIComponent(card._id)}" class="btn btn-secondary btn-sm">Profile</a>
           </div>
         </div>
 
         <div class="member-card-pair-body">
           <!-- FRONT CARD -->
-          <div class="card-side-col">
-            <div class="wcc-id-card">
-              ${waveTopSvg()}
-              ${waveBottomSvg()}
-              <div class="card-content">
-                <div class="card-logo-box">${renderLogoHtml()}</div>
-                <h3 class="card-org-title">WE CAN CHANGE - WCC</h3>
+          <div class="wcc-id-card">
+            ${waveTopSvg()}
+            ${waveBottomSvg()}
+            <div class="card-content">
+              <div class="card-logo-box">${renderLogoHtml()}</div>
+              <h3 class="card-org-title">WE CAN CHANGE - WCC</h3>
 
-                <div class="card-photo-outer">
-                  <div class="card-photo-ring ${hasPhoto ? 'is-draggable' : ''}" data-idx="${idx}" title="${hasPhoto ? 'Drag to position photo' : ''}">${photoHtml}</div>
-                </div>
-
-                <div class="card-member-name" style="font-size: ${nameFontSize};">${safeName}</div>
-                <div class="card-designation-pill">${safeDesignation}</div>
-
-                <div class="card-front-info-box">
-                  <span class="card-front-info-label">Member ID</span>
-                  <span class="card-front-info-colon">:</span>
-                  <span class="card-front-info-val">${safeMemberId}</span>
-
-                  <span class="card-front-info-label">Blood Group</span>
-                  <span class="card-front-info-colon">:</span>
-                  <span class="card-front-info-val">${safeBlood}</span>
-
-                  <span class="card-front-info-label">Phone</span>
-                  <span class="card-front-info-colon">:</span>
-                  <span class="card-front-info-val">${safePhone}</span>
-                </div>
+              <div class="card-photo-outer">
+                <div class="card-photo-ring">${photoHtml}</div>
               </div>
 
-              <div class="card-signature-block">
-                <div class="card-signature-img-wrap">${sigHtml}</div>
-                <div class="card-signature-line"></div>
-                <div class="card-signature-label">CHAIRMAN</div>
+              <div class="card-member-name" style="font-size: ${nameFontSize};">${safeName}</div>
+              <div class="card-designation-pill">${safeDesignation}</div>
+
+              <div class="card-front-info-box">
+                <span class="card-front-info-label">Member ID</span>
+                <span class="card-front-info-colon">:</span>
+                <span class="card-front-info-val">${safeMemberId}</span>
+
+                <span class="card-front-info-label">Blood Group</span>
+                <span class="card-front-info-colon">:</span>
+                <span class="card-front-info-val">${safeBlood}</span>
+
+                <span class="card-front-info-label">Phone</span>
+                <span class="card-front-info-colon">:</span>
+                <span class="card-front-info-val">${safePhone}</span>
               </div>
             </div>
-            ${photoControlsHtml}
+
+            <div class="card-signature-block">
+              <div class="card-signature-img-wrap">${sigHtml}</div>
+              <div class="card-signature-line"></div>
+              <div class="card-signature-label">CHAIRMAN</div>
+            </div>
           </div>
 
           <!-- BACK CARD -->
-          <div class="card-side-col">
-            <div class="wcc-id-card">
-              ${waveTopSvg()}
-              ${waveBottomSvg()}
-              <div class="card-content">
-                <div class="card-logo-box">${renderLogoHtml()}</div>
-                <h3 class="card-org-title">WE CAN CHANGE - WCC</h3>
+          <div class="wcc-id-card">
+            ${waveTopSvg()}
+            ${waveBottomSvg()}
+            <div class="card-content">
+              <div class="card-logo-box">${renderLogoHtml()}</div>
+              <h3 class="card-org-title">WE CAN CHANGE - WCC</h3>
 
-                <div class="card-terms-heading">TERMS AND CONDITIONS</div>
-                <div class="card-heading-rule"></div>
+              <div class="card-terms-heading">TERMS AND CONDITIONS</div>
+              <div class="card-heading-rule"></div>
 
-                <ul class="card-terms-list">
-                  ${TERMS_BULLETS.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}
-                </ul>
+              <ul class="card-terms-list">
+                ${TERMS_BULLETS.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}
+              </ul>
 
-                <div class="card-qr-panel">
-                  <div class="card-scan-heading">SCAN TO VERIFY</div>
-                  <div class="card-qr-box">
-                    <img src="${escapeHtml(card.qrDataUrl)}" alt="QR Code for ${safeName}" />
-                  </div>
-                  <div class="card-valid-text">Valid Until: ${escapeHtml(expiryLabel)}</div>
+              <div class="card-qr-panel">
+                <div class="card-scan-heading">SCAN TO VERIFY</div>
+                <div class="card-qr-box">
+                  <img src="${escapeHtml(card.qrDataUrl)}" alt="QR Code for ${safeName}" />
                 </div>
+                <div class="card-valid-text">Valid Until: ${escapeHtml(expiryLabel)}</div>
               </div>
-
-              <div class="card-back-corner-logo">${renderLogoHtml()}</div>
             </div>
+
+            <div class="card-back-corner-logo">${renderLogoHtml()}</div>
           </div>
         </div>
       </article>
@@ -536,12 +488,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     return curY;
   }
 
-  async function renderCardPngBlob(card, side) {
+  async function renderCardCanvas(card, side) {
     if (document.fonts && document.fonts.ready) {
       await Promise.all([
         document.fonts.ready,
-        document.fonts.load('800 30px "League Spartan"').catch(() => {}),
-        document.fonts.load('700 42px "Antonio"').catch(() => {}),
+        document.fonts.load('800 30px "League Spartan"').catch(() => { }),
+        document.fonts.load('700 42px "Antonio"').catch(() => { }),
       ]);
     }
 
@@ -610,16 +562,23 @@ document.addEventListener('DOMContentLoaded', async () => {
         ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
         ctx.clip();
 
-        const pos = getPhotoPos(card._id);
+        const imgRatio = photoImg.width / photoImg.height;
         const boxSize = innerR * 2;
-        const baseScale = Math.max(boxSize / photoImg.width, boxSize / photoImg.height);
-        const effScale = baseScale * pos.zoom;
-        const drawW = photoImg.width * effScale;
-        const drawH = photoImg.height * effScale;
-        const slackX = Math.max(0, drawW - boxSize);
-        const slackY = Math.max(0, drawH - boxSize);
-        const drawX = cx - innerR - slackX * (pos.x / 100);
-        const drawY = cy - innerR - slackY * (pos.y / 100);
+        let drawW = boxSize;
+        let drawH = boxSize;
+        let drawX = cx - drawW / 2;
+        let drawY = cy - drawH / 2;
+
+        if (imgRatio > 1) {
+          drawW = boxSize * imgRatio;
+          drawX = cx - drawW / 2;
+          drawY = cy - innerR;
+        } else {
+          drawH = boxSize / imgRatio;
+          drawX = cx - innerR;
+          // Top-biased crop (12% from top) so person's head is never cut off
+          drawY = cy - innerR - (drawH - boxSize) * 0.12;
+        }
         ctx.drawImage(photoImg, drawX, drawY, drawW, drawH);
         ctx.restore();
       } else {
@@ -799,7 +758,93 @@ document.addEventListener('DOMContentLoaded', async () => {
       drawLogoOnCanvas(ctx, logoImg, 546, 906, 80);
     }
 
-    return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    return canvas;
+  }
+
+  function canvasToBlob(canvas, type = 'image/png', quality = 0.95) {
+    return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+  }
+
+  async function renderCardPngBlob(card, side) {
+    const canvas = await renderCardCanvas(card, side);
+    return canvasToBlob(canvas, 'image/png');
+  }
+
+  async function renderCardJpegBytes(card, side) {
+    const canvas = await renderCardCanvas(card, side);
+    const blob = await canvasToBlob(canvas, 'image/jpeg', 0.96);
+    const buf = await blob.arrayBuffer();
+    return {
+      bytes: new Uint8Array(buf),
+      width: canvas.width,
+      height: canvas.height,
+      pageW: 600,
+      pageH: 960,
+    };
+  }
+
+  function buildPdfFromJpegs(pages) {
+    const encoder = new TextEncoder();
+    const chunks = [];
+    const offsets = {};
+    let offset = 0;
+
+    function pushStr(str) {
+      const b = encoder.encode(str);
+      chunks.push(b);
+      offset += b.length;
+    }
+
+    function pushBytes(u8) {
+      chunks.push(u8);
+      offset += u8.length;
+    }
+
+    pushStr('%PDF-1.4\n');
+    pushBytes(new Uint8Array([0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));
+
+    const kids = pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ');
+
+    offsets[1] = offset;
+    pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+    offsets[2] = offset;
+    pushStr(`2 0 obj\n<< /Type /Pages /Kids [${kids}] /Count ${pages.length} >>\nendobj\n`);
+
+    for (let i = 0; i < pages.length; i++) {
+      const p = pages[i];
+      const pageId = 3 + i * 3;
+      const imgId = 4 + i * 3;
+      const contentId = 5 + i * 3;
+      const contentStream = `q ${p.pageW} 0 0 ${p.pageH} 0 0 cm /Im${i} Do Q`;
+
+      offsets[pageId] = offset;
+      pushStr(
+        `${pageId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${p.pageW} ${p.pageH}] /Resources << /XObject << /Im${i} ${imgId} 0 R >> >> /Contents ${contentId} 0 R >>\nendobj\n`
+      );
+
+      offsets[imgId] = offset;
+      pushStr(
+        `${imgId} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${p.width} /Height ${p.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.bytes.length} >>\nstream\n`
+      );
+      pushBytes(p.bytes);
+      pushStr('\nendstream\nendobj\n');
+
+      offsets[contentId] = offset;
+      pushStr(
+        `${contentId} 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}\nendstream\nendobj\n`
+      );
+    }
+
+    const totalObjs = 2 + pages.length * 3;
+    const xrefOffset = offset;
+    pushStr(`xref\n0 ${totalObjs + 1}\n0000000000 65535 f \n`);
+    for (let id = 1; id <= totalObjs; id++) {
+      pushStr(`${String(offsets[id]).padStart(10, '0')} 00000 n \n`);
+    }
+    pushStr(`trailer\n<< /Size ${totalObjs + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`);
+
+    return new Blob(chunks, { type: 'application/pdf' });
   }
 
   function triggerBlobDownload(blob, filename) {
@@ -822,117 +867,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     );
   }
 
-  // Interactive drag-to-reposition and zoom for member photos
-  let activeDrag = null;
-
-  function updateCardPhotoDom(idx, pos) {
-    const ring = cardsContainer.querySelector(`.card-photo-ring[data-idx="${idx}"]`);
-    if (!ring) return;
-    const img = ring.querySelector('img');
-    if (img) {
-      img.style.objectPosition = `${pos.x}% ${pos.y}%`;
-      img.style.transformOrigin = `${pos.x}% ${pos.y}%`;
-      img.style.transform = `scale(${pos.zoom})`;
-    }
-    const slider = cardsContainer.querySelector(`.photo-zoom-slider[data-idx="${idx}"]`);
-    if (slider) {
-      slider.value = String(pos.zoom);
-    }
-  }
-
-  cardsContainer.addEventListener('pointerdown', (e) => {
-    const ring = e.target.closest('.card-photo-ring.is-draggable');
-    if (!ring) return;
-    const img = ring.querySelector('img');
-    if (!img || !img.naturalWidth || !img.naturalHeight) return;
-
-    const idx = Number(ring.dataset.idx);
-    const card = currentCards[idx];
-    if (!card) return;
-
-    e.preventDefault();
-    ring.setPointerCapture(e.pointerId);
-    ring.classList.add('is-dragging');
-
-    const pos = getPhotoPos(card._id);
-    const d = ring.clientWidth || 124;
-    const baseScale = Math.max(d / img.naturalWidth, d / img.naturalHeight);
-    const effScale = baseScale * pos.zoom;
-    const slackX = Math.max(0, img.naturalWidth * effScale - d);
-    const slackY = Math.max(0, img.naturalHeight * effScale - d);
-
-    activeDrag = {
-      idx,
-      cardId: card._id,
-      ring,
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      origX: pos.x,
-      origY: pos.y,
-      zoom: pos.zoom,
-      slackX,
-      slackY,
-    };
-  });
-
-  cardsContainer.addEventListener('pointermove', (e) => {
-    if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
-    const dx = e.clientX - activeDrag.startX;
-    const dy = e.clientY - activeDrag.startY;
-
-    const nextX =
-      activeDrag.slackX > 0.5
-        ? Math.min(100, Math.max(0, activeDrag.origX - (dx / activeDrag.slackX) * 100))
-        : activeDrag.origX;
-    const nextY =
-      activeDrag.slackY > 0.5
-        ? Math.min(100, Math.max(0, activeDrag.origY - (dy / activeDrag.slackY) * 100))
-        : activeDrag.origY;
-
-    const nextPos = { x: Number(nextX.toFixed(2)), y: Number(nextY.toFixed(2)), zoom: activeDrag.zoom };
-    savePhotoPos(activeDrag.cardId, nextPos);
-    updateCardPhotoDom(activeDrag.idx, nextPos);
-  });
-
-  function endPhotoDrag(e) {
-    if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
-    activeDrag.ring.classList.remove('is-dragging');
-    try {
-      activeDrag.ring.releasePointerCapture(e.pointerId);
-    } catch (_err) {
-      // Ignore if pointer capture already released
-    }
-    activeDrag = null;
-  }
-
-  cardsContainer.addEventListener('pointerup', endPhotoDrag);
-  cardsContainer.addEventListener('pointercancel', endPhotoDrag);
-
-  cardsContainer.addEventListener('input', (e) => {
-    const slider = e.target.closest('.photo-zoom-slider');
-    if (!slider) return;
-    const idx = Number(slider.dataset.idx);
-    const card = currentCards[idx];
-    if (!card) return;
-    const pos = getPhotoPos(card._id);
-    pos.zoom = Number(slider.value);
-    savePhotoPos(card._id, pos);
-    updateCardPhotoDom(idx, pos);
-  });
-
   cardsContainer.addEventListener('click', async (e) => {
-    const resetBtn = e.target.closest('.photo-reset-btn');
-    if (resetBtn) {
-      const idx = Number(resetBtn.dataset.idx);
-      const card = currentCards[idx];
-      if (!card) return;
-      const defaultPos = { x: 50, y: 12, zoom: 1 };
-      savePhotoPos(card._id, defaultPos);
-      updateCardPhotoDom(idx, defaultPos);
-      return;
-    }
-
     const btn = e.target.closest('button[data-dl]');
     if (!btn) return;
     const idx = Number(btn.dataset.idx);
@@ -942,17 +877,50 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     btn.disabled = true;
     const oldText = btn.textContent;
-    btn.textContent = 'Rendering...';
+    btn.textContent = side === 'pdf' ? 'Building PDF...' : 'Rendering...';
     try {
-      const blob = await renderCardPngBlob(card, side);
-      if (blob) {
-        triggerBlobDownload(blob, `${safeFileBase(card.fullName)}-${side}.png`);
+      if (side === 'pdf') {
+        const [frontPage, backPage] = await Promise.all([
+          renderCardJpegBytes(card, 'front'),
+          renderCardJpegBytes(card, 'back'),
+        ]);
+        const pdfBlob = buildPdfFromJpegs([frontPage, backPage]);
+        triggerBlobDownload(pdfBlob, `${safeFileBase(card.fullName)}-id-card.pdf`);
+      } else {
+        const blob = await renderCardPngBlob(card, side);
+        if (blob) {
+          triggerBlobDownload(blob, `${safeFileBase(card.fullName)}-${side}.png`);
+        }
       }
     } finally {
       btn.disabled = false;
       btn.textContent = oldText;
     }
   });
+
+  if (downloadAllPdfBtn) {
+    downloadAllPdfBtn.addEventListener('click', async () => {
+      if (currentCards.length === 0) return;
+      downloadAllPdfBtn.disabled = true;
+      try {
+        const pages = [];
+        for (let i = 0; i < currentCards.length; i++) {
+          const card = currentCards[i];
+          downloadAllPdfBtn.textContent = `Building PDF ${i + 1}/${currentCards.length}...`;
+          const [frontPage, backPage] = await Promise.all([
+            renderCardJpegBytes(card, 'front'),
+            renderCardJpegBytes(card, 'back'),
+          ]);
+          pages.push(frontPage, backPage);
+        }
+        const pdfBlob = buildPdfFromJpegs(pages);
+        triggerBlobDownload(pdfBlob, 'wcc-member-id-cards.pdf');
+      } finally {
+        downloadAllPdfBtn.disabled = false;
+        downloadAllPdfBtn.textContent = 'Download All PDF';
+      }
+    });
+  }
 
   downloadAllPngBtn.addEventListener('click', async () => {
     if (currentCards.length === 0) return;
