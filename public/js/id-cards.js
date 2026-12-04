@@ -206,6 +206,38 @@ document.addEventListener('DOMContentLoaded', async () => {
     return `<div class="card-logo-placeholder">WCC<br />LOGO</div>`;
   }
 
+  function getPhotoStorageKey(cardId) {
+    return `wcc_photo_pos_${cardId}`;
+  }
+
+  function getPhotoPos(cardId) {
+    const fallback = { x: 50, y: 12, zoom: 1 };
+    try {
+      const raw = localStorage.getItem(getPhotoStorageKey(cardId));
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      return {
+        x: Math.min(100, Math.max(0, Number(parsed.x ?? 50))),
+        y: Math.min(100, Math.max(0, Number(parsed.y ?? 12))),
+        zoom: Math.min(2.2, Math.max(1, Number(parsed.zoom ?? 1))),
+      };
+    } catch (_e) {
+      return fallback;
+    }
+  }
+
+  function savePhotoPos(cardId, pos) {
+    try {
+      localStorage.setItem(getPhotoStorageKey(cardId), JSON.stringify(pos));
+    } catch (_e) {
+      // Ignore storage quota errors
+    }
+  }
+
+  function getPhotoStyleString(pos) {
+    return `object-position: ${pos.x}% ${pos.y}%; transform-origin: ${pos.x}% ${pos.y}%; transform: scale(${pos.zoom});`;
+  }
+
   function buildCardPairHtml(card, idx) {
     const safeName = escapeHtml(card.fullName);
     const safeMemberId = escapeHtml(card.memberId);
@@ -214,12 +246,25 @@ document.addEventListener('DOMContentLoaded', async () => {
     const safePhone = escapeHtml(card.mobileNumber);
     const expiryLabel = card.expiryDate ? formatDate(card.expiryDate) : '31 Dec 2031';
     const nameFontSize = card.fullName.length > 24 ? '17.5px' : card.fullName.length > 18 ? '19px' : '21px';
+    const pos = getPhotoPos(card._id);
+    const hasPhoto = Boolean(card.profilePhoto);
 
-    const photoHtml = card.profilePhoto
-      ? `<img src="${escapeHtml(card.profilePhoto)}" alt="${safeName}" />`
+    const photoHtml = hasPhoto
+      ? `<img src="${escapeHtml(card.profilePhoto)}" alt="${safeName}" style="${getPhotoStyleString(pos)}" />`
       : `<span class="card-photo-initials">${escapeHtml(getInitials(card.fullName))}</span>`;
 
     const sigHtml = customSigSrc ? `<img src="${escapeHtml(customSigSrc)}" alt="Chairman Signature" />` : '';
+
+    const photoControlsHtml = hasPhoto
+      ? `<div class="card-photo-controls no-print">
+           <span>Drag photo</span>
+           <label style="display: inline-flex; align-items: center; gap: 5px;">
+             Zoom
+             <input type="range" class="photo-zoom-slider" data-idx="${idx}" min="1" max="2.2" step="0.05" value="${pos.zoom}" />
+           </label>
+           <button type="button" class="btn btn-secondary btn-sm photo-reset-btn" data-idx="${idx}" style="padding: 3px 8px; font-size: 0.74rem;">Reset</button>
+         </div>`
+      : '';
 
     return `
       <article class="member-card-pair" data-card-index="${idx}">
@@ -239,67 +284,72 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         <div class="member-card-pair-body">
           <!-- FRONT CARD -->
-          <div class="wcc-id-card">
-            ${waveTopSvg()}
-            ${waveBottomSvg()}
-            <div class="card-content">
-              <div class="card-logo-box">${renderLogoHtml()}</div>
-              <h3 class="card-org-title">WE CAN CHANGE - WCC</h3>
+          <div class="card-side-col">
+            <div class="wcc-id-card">
+              ${waveTopSvg()}
+              ${waveBottomSvg()}
+              <div class="card-content">
+                <div class="card-logo-box">${renderLogoHtml()}</div>
+                <h3 class="card-org-title">WE CAN CHANGE - WCC</h3>
 
-              <div class="card-photo-outer">
-                <div class="card-photo-ring">${photoHtml}</div>
+                <div class="card-photo-outer">
+                  <div class="card-photo-ring ${hasPhoto ? 'is-draggable' : ''}" data-idx="${idx}" title="${hasPhoto ? 'Drag to position photo' : ''}">${photoHtml}</div>
+                </div>
+
+                <div class="card-member-name" style="font-size: ${nameFontSize};">${safeName}</div>
+                <div class="card-designation-pill">${safeDesignation}</div>
+
+                <div class="card-front-info-box">
+                  <span class="card-front-info-label">Member ID</span>
+                  <span class="card-front-info-colon">:</span>
+                  <span class="card-front-info-val">${safeMemberId}</span>
+
+                  <span class="card-front-info-label">Blood Group</span>
+                  <span class="card-front-info-colon">:</span>
+                  <span class="card-front-info-val">${safeBlood}</span>
+
+                  <span class="card-front-info-label">Phone</span>
+                  <span class="card-front-info-colon">:</span>
+                  <span class="card-front-info-val">${safePhone}</span>
+                </div>
               </div>
 
-              <div class="card-member-name" style="font-size: ${nameFontSize};">${safeName}</div>
-              <div class="card-designation-pill">${safeDesignation}</div>
-
-              <div class="card-front-info-box">
-                <span class="card-front-info-label">Member ID</span>
-                <span class="card-front-info-colon">:</span>
-                <span class="card-front-info-val">${safeMemberId}</span>
-
-                <span class="card-front-info-label">Blood Group</span>
-                <span class="card-front-info-colon">:</span>
-                <span class="card-front-info-val">${safeBlood}</span>
-
-                <span class="card-front-info-label">Phone</span>
-                <span class="card-front-info-colon">:</span>
-                <span class="card-front-info-val">${safePhone}</span>
+              <div class="card-signature-block">
+                <div class="card-signature-img-wrap">${sigHtml}</div>
+                <div class="card-signature-line"></div>
+                <div class="card-signature-label">CHAIRMAN</div>
               </div>
             </div>
-
-            <div class="card-signature-block">
-              <div class="card-signature-img-wrap">${sigHtml}</div>
-              <div class="card-signature-line"></div>
-              <div class="card-signature-label">CHAIRMAN</div>
-            </div>
+            ${photoControlsHtml}
           </div>
 
           <!-- BACK CARD -->
-          <div class="wcc-id-card">
-            ${waveTopSvg()}
-            ${waveBottomSvg()}
-            <div class="card-content">
-              <div class="card-logo-box">${renderLogoHtml()}</div>
-              <h3 class="card-org-title">WE CAN CHANGE - WCC</h3>
+          <div class="card-side-col">
+            <div class="wcc-id-card">
+              ${waveTopSvg()}
+              ${waveBottomSvg()}
+              <div class="card-content">
+                <div class="card-logo-box">${renderLogoHtml()}</div>
+                <h3 class="card-org-title">WE CAN CHANGE - WCC</h3>
 
-              <div class="card-terms-heading">TERMS AND CONDITIONS</div>
-              <div class="card-heading-rule"></div>
+                <div class="card-terms-heading">TERMS AND CONDITIONS</div>
+                <div class="card-heading-rule"></div>
 
-              <ul class="card-terms-list">
-                ${TERMS_BULLETS.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}
-              </ul>
+                <ul class="card-terms-list">
+                  ${TERMS_BULLETS.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}
+                </ul>
 
-              <div class="card-qr-panel">
-                <div class="card-scan-heading">SCAN TO VERIFY</div>
-                <div class="card-qr-box">
-                  <img src="${escapeHtml(card.qrDataUrl)}" alt="QR Code for ${safeName}" />
+                <div class="card-qr-panel">
+                  <div class="card-scan-heading">SCAN TO VERIFY</div>
+                  <div class="card-qr-box">
+                    <img src="${escapeHtml(card.qrDataUrl)}" alt="QR Code for ${safeName}" />
+                  </div>
+                  <div class="card-valid-text">Valid Until: ${escapeHtml(expiryLabel)}</div>
                 </div>
-                <div class="card-valid-text">Valid Until: ${escapeHtml(expiryLabel)}</div>
               </div>
-            </div>
 
-            <div class="card-back-corner-logo">${renderLogoHtml()}</div>
+              <div class="card-back-corner-logo">${renderLogoHtml()}</div>
+            </div>
           </div>
         </div>
       </article>
@@ -562,23 +612,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
         ctx.clip();
 
-        const imgRatio = photoImg.width / photoImg.height;
+        const pos = getPhotoPos(card._id);
         const boxSize = innerR * 2;
-        let drawW = boxSize;
-        let drawH = boxSize;
-        let drawX = cx - drawW / 2;
-        let drawY = cy - drawH / 2;
-
-        if (imgRatio > 1) {
-          drawW = boxSize * imgRatio;
-          drawX = cx - drawW / 2;
-          drawY = cy - innerR;
-        } else {
-          drawH = boxSize / imgRatio;
-          drawX = cx - innerR;
-          // Top-biased crop (12% from top) so person's head is never cut off
-          drawY = cy - innerR - (drawH - boxSize) * 0.12;
-        }
+        const baseScale = Math.max(boxSize / photoImg.width, boxSize / photoImg.height);
+        const effScale = baseScale * pos.zoom;
+        const drawW = photoImg.width * effScale;
+        const drawH = photoImg.height * effScale;
+        const slackX = Math.max(0, drawW - boxSize);
+        const slackY = Math.max(0, drawH - boxSize);
+        const drawX = cx - innerR - slackX * (pos.x / 100);
+        const drawY = cy - innerR - slackY * (pos.y / 100);
         ctx.drawImage(photoImg, drawX, drawY, drawW, drawH);
         ctx.restore();
       } else {
@@ -867,7 +910,117 @@ document.addEventListener('DOMContentLoaded', async () => {
     );
   }
 
+  // Interactive drag-to-reposition and zoom for member photos
+  let activeDrag = null;
+
+  function updateCardPhotoDom(idx, pos) {
+    const ring = cardsContainer.querySelector(`.card-photo-ring[data-idx="${idx}"]`);
+    if (!ring) return;
+    const img = ring.querySelector('img');
+    if (img) {
+      img.style.objectPosition = `${pos.x}% ${pos.y}%`;
+      img.style.transformOrigin = `${pos.x}% ${pos.y}%`;
+      img.style.transform = `scale(${pos.zoom})`;
+    }
+    const slider = cardsContainer.querySelector(`.photo-zoom-slider[data-idx="${idx}"]`);
+    if (slider) {
+      slider.value = String(pos.zoom);
+    }
+  }
+
+  cardsContainer.addEventListener('pointerdown', (e) => {
+    const ring = e.target.closest('.card-photo-ring.is-draggable');
+    if (!ring) return;
+    const img = ring.querySelector('img');
+    if (!img || !img.naturalWidth || !img.naturalHeight) return;
+
+    const idx = Number(ring.dataset.idx);
+    const card = currentCards[idx];
+    if (!card) return;
+
+    e.preventDefault();
+    ring.setPointerCapture(e.pointerId);
+    ring.classList.add('is-dragging');
+
+    const pos = getPhotoPos(card._id);
+    const d = ring.clientWidth || 124;
+    const baseScale = Math.max(d / img.naturalWidth, d / img.naturalHeight);
+    const effScale = baseScale * pos.zoom;
+    const slackX = Math.max(0, img.naturalWidth * effScale - d);
+    const slackY = Math.max(0, img.naturalHeight * effScale - d);
+
+    activeDrag = {
+      idx,
+      cardId: card._id,
+      ring,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: pos.x,
+      origY: pos.y,
+      zoom: pos.zoom,
+      slackX,
+      slackY,
+    };
+  });
+
+  cardsContainer.addEventListener('pointermove', (e) => {
+    if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
+    const dx = e.clientX - activeDrag.startX;
+    const dy = e.clientY - activeDrag.startY;
+
+    const nextX =
+      activeDrag.slackX > 0.5
+        ? Math.min(100, Math.max(0, activeDrag.origX - (dx / activeDrag.slackX) * 100))
+        : activeDrag.origX;
+    const nextY =
+      activeDrag.slackY > 0.5
+        ? Math.min(100, Math.max(0, activeDrag.origY - (dy / activeDrag.slackY) * 100))
+        : activeDrag.origY;
+
+    const nextPos = { x: Number(nextX.toFixed(2)), y: Number(nextY.toFixed(2)), zoom: activeDrag.zoom };
+    savePhotoPos(activeDrag.cardId, nextPos);
+    updateCardPhotoDom(activeDrag.idx, nextPos);
+  });
+
+  function endPhotoDrag(e) {
+    if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
+    activeDrag.ring.classList.remove('is-dragging');
+    try {
+      activeDrag.ring.releasePointerCapture(e.pointerId);
+    } catch (_err) {
+      // Ignore if pointer capture already released
+    }
+    activeDrag = null;
+  }
+
+  cardsContainer.addEventListener('pointerup', endPhotoDrag);
+  cardsContainer.addEventListener('pointercancel', endPhotoDrag);
+
+  cardsContainer.addEventListener('input', (e) => {
+    const slider = e.target.closest('.photo-zoom-slider');
+    if (!slider) return;
+    const idx = Number(slider.dataset.idx);
+    const card = currentCards[idx];
+    if (!card) return;
+    const pos = getPhotoPos(card._id);
+    pos.zoom = Number(slider.value);
+    savePhotoPos(card._id, pos);
+    updateCardPhotoDom(idx, pos);
+  });
+
   cardsContainer.addEventListener('click', async (e) => {
+    const resetBtn = e.target.closest('.photo-reset-btn');
+    if (resetBtn) {
+      const idx = Number(resetBtn.dataset.idx);
+      const card = currentCards[idx];
+      if (!card) return;
+      const defaultPos = { x: 50, y: 12, zoom: 1 };
+      savePhotoPos(card._id, defaultPos);
+      updateCardPhotoDom(idx, defaultPos);
+      return;
+    }
+
     const btn = e.target.closest('button[data-dl]');
     if (!btn) return;
     const idx = Number(btn.dataset.idx);
