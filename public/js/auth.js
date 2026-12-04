@@ -47,7 +47,7 @@
 
   function renderAvatarHtml(member) {
     if (member.profilePhoto) {
-      return `<img class="table-avatar" src="${escapeHtml(member.profilePhoto)}" alt="${escapeHtml(member.fullName)}" />`;
+      return `<img class="table-avatar" src="${escapeHtml(member.profilePhoto)}" alt="${escapeHtml(member.fullName)}" loading="lazy" decoding="async" />`;
     }
     return `<span class="table-avatar">${escapeHtml(getInitials(member.fullName))}</span>`;
   }

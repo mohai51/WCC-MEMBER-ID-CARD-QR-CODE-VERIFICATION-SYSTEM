@@ -50,6 +50,10 @@ const memberSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
+    hasPhoto: {
+      type: Boolean,
+      default: false,
+    },
     verificationToken: {
       type: String,
       required: true,
@@ -73,6 +77,14 @@ const memberSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+memberSchema.index({ createdAt: -1 });
+memberSchema.index({ status: 1, expiryDate: 1, createdAt: -1 });
+memberSchema.index({ designation: 1, createdAt: -1 });
+
+memberSchema.pre('save', function syncHasPhoto() {
+  this.hasPhoto = Boolean(this.profilePhoto);
+});
 
 module.exports = mongoose.model('Member', memberSchema);
 module.exports.BLOOD_GROUPS = BLOOD_GROUPS;

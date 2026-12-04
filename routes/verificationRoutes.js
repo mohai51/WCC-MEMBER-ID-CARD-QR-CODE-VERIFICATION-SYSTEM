@@ -1,7 +1,11 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const Member = require('../models/Member');
-const { getVerificationResult } = require('../utils/memberHelpers');
+const {
+  getVerificationResult,
+  getPhotoVersion,
+  sendMemberPhoto,
+} = require('../utils/memberHelpers');
 
 const router = express.Router();
 
@@ -17,6 +21,26 @@ const verifyLimiter = rateLimit({
   },
 });
 
+router.get('/:token/photo', verifyLimiter, async (req, res, next) => {
+  try {
+    const token = typeof req.params.token === 'string' ? req.params.token.trim() : '';
+    if (!token || !/^[A-Za-z0-9_-]{10,128}$/.test(token)) {
+      return res.status(404).end();
+    }
+
+    const member = await Member.findOne({ verificationToken: token })
+      .select('profilePhoto -_id')
+      .lean();
+    if (!member) {
+      return res.status(404).end();
+    }
+
+    return sendMemberPhoto(req, res, member.profilePhoto, 'public, max-age=3600');
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.get('/:token', verifyLimiter, async (req, res, next) => {
   try {
     const token = typeof req.params.token === 'string' ? req.params.token.trim() : '';
@@ -28,9 +52,9 @@ router.get('/:token', verifyLimiter, async (req, res, next) => {
       });
     }
 
-    // Explicitly select ONLY non-sensitive public fields
+    // Explicitly select ONLY non-sensitive public fields (exclude heavy raw base64 photo)
     const member = await Member.findOne({ verificationToken: token })
-      .select('fullName memberId designation bloodGroup profilePhoto issueDate expiryDate status -_id')
+      .select('fullName memberId designation bloodGroup hasPhoto issueDate expiryDate status createdAt updatedAt -_id')
       .lean();
 
     const result = getVerificationResult(member);
@@ -42,6 +66,14 @@ router.get('/:token', verifyLimiter, async (req, res, next) => {
       });
     }
 
+    let hasPhoto = member.hasPhoto;
+    if (typeof hasPhoto !== 'boolean') {
+      const probe = await Member.findOne({ verificationToken: token, profilePhoto: { $ne: null } })
+        .select('memberId -_id')
+        .lean();
+      hasPhoto = Boolean(probe);
+    }
+
     return res.json({
       ...result,
       member: {
@@ -49,7 +81,9 @@ router.get('/:token', verifyLimiter, async (req, res, next) => {
         memberId: member.memberId,
         designation: member.designation,
         bloodGroup: member.bloodGroup,
-        profilePhoto: member.profilePhoto || null,
+        profilePhoto: hasPhoto
+          ? `/api/verify/${encodeURIComponent(token)}/photo?v=${getPhotoVersion(member)}`
+          : null,
         issueDate: member.issueDate,
         expiryDate: member.expiryDate || null,
       },

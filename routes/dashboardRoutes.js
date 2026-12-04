@@ -1,7 +1,14 @@
 const express = require('express');
 const Member = require('../models/Member');
 const { requireAdmin } = require('../middleware/authMiddleware');
-const { getStartOfToday, isMemberExpired } = require('../utils/memberHelpers');
+const {
+  getStartOfToday,
+  isMemberExpired,
+  withAllowDiskUse,
+  getPhotoVersion,
+  resolvePhotoPresenceMap,
+  docHasPhoto,
+} = require('../utils/memberHelpers');
 
 const router = express.Router();
 
@@ -21,15 +28,21 @@ router.get('/', requireAdmin, async (_req, res, next) => {
           status: 'active',
           expiryDate: { $ne: null, $lt: startOfToday },
         }),
-        Member.find()
-          .sort({ createdAt: -1 })
-          .limit(5)
-          .select('fullName memberId designation bloodGroup status issueDate expiryDate profilePhoto')
-          .lean(),
+        withAllowDiskUse(
+          Member.find()
+            .sort({ createdAt: -1 })
+            .limit(5)
+            .select('fullName memberId designation bloodGroup status issueDate expiryDate hasPhoto createdAt updatedAt')
+        ).lean(),
       ]);
+
+    const photoSet = await resolvePhotoPresenceMap(Member, recentMembers);
 
     const recentWithExpiry = recentMembers.map((m) => ({
       ...m,
+      profilePhoto: docHasPhoto(m, photoSet)
+        ? `/api/admin/members/${encodeURIComponent(m._id)}/photo?v=${getPhotoVersion(m)}`
+        : null,
       isExpired: isMemberExpired(m),
     }));
 

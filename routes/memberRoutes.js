@@ -16,6 +16,11 @@ const {
   isMemberExpired,
   escapeRegex,
   validateMemberInput,
+  withAllowDiskUse,
+  getPhotoVersion,
+  resolvePhotoPresenceMap,
+  docHasPhoto,
+  sendMemberPhoto,
 } = require('../utils/memberHelpers');
 const {
   detectColumnMapping,
@@ -31,7 +36,7 @@ const router = express.Router();
 
 router.use(requireAdmin);
 
-function formatAdminMember(memberDoc) {
+function formatAdminMember(memberDoc, photoOverride) {
   const m = memberDoc.toObject ? memberDoc.toObject() : memberDoc;
   return {
     _id: m._id,
@@ -41,7 +46,7 @@ function formatAdminMember(memberDoc) {
     email: m.email,
     memberId: m.memberId,
     designation: m.designation,
-    profilePhoto: m.profilePhoto,
+    profilePhoto: photoOverride !== undefined ? photoOverride : m.profilePhoto,
     issueDate: m.issueDate,
     expiryDate: m.expiryDate,
     status: m.status,
@@ -49,6 +54,11 @@ function formatAdminMember(memberDoc) {
     createdAt: m.createdAt,
     updatedAt: m.updatedAt,
   };
+}
+
+function adminPhotoUrl(memberDoc, hasPhoto) {
+  if (!hasPhoto) return null;
+  return `/api/admin/members/${encodeURIComponent(memberDoc._id)}/photo?v=${getPhotoVersion(memberDoc)}`;
 }
 
 async function resolveMemberPhoto(req) {
@@ -122,16 +132,20 @@ router.get('/', async (req, res, next) => {
 
     const [total, members, designations] = await Promise.all([
       Member.countDocuments(query),
-      Member.find(query)
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limit)
-        .lean(),
+      withAllowDiskUse(
+        Member.find(query)
+          .select('-profilePhoto -verificationToken')
+          .sort({ createdAt: -1 })
+          .skip(skip)
+          .limit(limit)
+      ).lean(),
       Member.distinct('designation'),
     ]);
 
+    const photoSet = await resolvePhotoPresenceMap(Member, members);
+
     res.json({
-      members: members.map(formatAdminMember),
+      members: members.map((m) => formatAdminMember(m, adminPhotoUrl(m, docHasPhoto(m, photoSet)))),
       pagination: {
         total,
         page,
@@ -187,6 +201,7 @@ router.post('/', handleProfilePhotoUpload, async (req, res, next) => {
     const member = await Member.create({
       ...data,
       profilePhoto: uploadedFilePath,
+      hasPhoto: Boolean(uploadedFilePath),
       verificationToken,
     });
 
@@ -382,7 +397,10 @@ router.post('/sheet-preview', async (req, res, next) => {
 router.get('/export-csv', async (req, res, next) => {
   try {
     const query = buildMemberFilterQuery(req.query);
-    const members = await Member.find(query).sort({ createdAt: -1 }).lean();
+    const members = await withAllowDiskUse(
+      Member.find(query).select('-profilePhoto').sort({ createdAt: -1 })
+    ).lean();
+    const photoSet = await resolvePhotoPresenceMap(Member, members);
 
     const header = [
       'Full Name',
@@ -418,7 +436,7 @@ router.get('/export-csv', async (req, res, next) => {
           expiryDate,
           effectiveStatus,
           verificationUrl,
-          m.profilePhoto ? 'Yes' : 'No',
+          docHasPhoto(m, photoSet) ? 'Yes' : 'No',
         ]
           .map(escapeCsvCell)
           .join(',')
@@ -444,15 +462,19 @@ router.get('/id-card-batch', async (req, res, next) => {
       if (!mongoose.isValidObjectId(singleId)) {
         return res.status(404).json({ error: 'Member not found.' });
       }
-      const doc = await Member.findById(singleId).lean();
+      const doc = await Member.findById(singleId).select('-profilePhoto').lean();
       if (!doc) {
         return res.status(404).json({ error: 'Member not found.' });
       }
       members = [doc];
     } else {
       const query = buildMemberFilterQuery(req.query);
-      members = await Member.find(query).sort({ createdAt: -1 }).lean();
+      members = await withAllowDiskUse(
+        Member.find(query).select('-profilePhoto').sort({ createdAt: -1 })
+      ).lean();
     }
+
+    const photoSet = await resolvePhotoPresenceMap(Member, members);
 
     const cards = await Promise.all(
       members.map(async (m) => {
@@ -467,7 +489,7 @@ router.get('/id-card-batch', async (req, res, next) => {
           },
         });
         return {
-          ...formatAdminMember(m),
+          ...formatAdminMember(m, adminPhotoUrl(m, docHasPhoto(m, photoSet))),
           verificationUrl,
           qrDataUrl,
         };
@@ -480,6 +502,24 @@ router.get('/id-card-batch', async (req, res, next) => {
   }
 });
 
+// GET /api/admin/members/:id/photo
+router.get('/:id/photo', async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).end();
+    }
+
+    const member = await Member.findById(req.params.id).select('profilePhoto').lean();
+    if (!member) {
+      return res.status(404).end();
+    }
+
+    return sendMemberPhoto(req, res, member.profilePhoto, 'private, max-age=86400');
+  } catch (err) {
+    next(err);
+  }
+});
+
 // GET /api/admin/members/:id
 router.get('/:id', async (req, res, next) => {
   try {
@@ -487,11 +527,12 @@ router.get('/:id', async (req, res, next) => {
       return res.status(404).json({ error: 'Member not found.' });
     }
 
-    const member = await Member.findById(req.params.id).lean();
+    const member = await Member.findById(req.params.id).select('-profilePhoto').lean();
     if (!member) {
       return res.status(404).json({ error: 'Member not found.' });
     }
 
+    const photoSet = await resolvePhotoPresenceMap(Member, [member]);
     const verificationUrl = buildVerificationUrl(req, member.verificationToken);
     const qrDataUrl = await QRCode.toDataURL(verificationUrl, {
       width: 500,
@@ -500,7 +541,7 @@ router.get('/:id', async (req, res, next) => {
     });
 
     res.json({
-      member: formatAdminMember(member),
+      member: formatAdminMember(member, adminPhotoUrl(member, docHasPhoto(member, photoSet))),
       verificationUrl,
       qrDataUrl,
     });
@@ -577,6 +618,7 @@ router.put('/:id', handleProfilePhotoUpload, async (req, res, next) => {
     } else if (req.body.removePhoto === 'true') {
       member.profilePhoto = null;
     }
+    member.hasPhoto = Boolean(member.profilePhoto);
 
     await member.save();
 

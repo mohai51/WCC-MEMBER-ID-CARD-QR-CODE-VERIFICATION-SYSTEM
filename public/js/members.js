@@ -44,6 +44,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   let totalPages = 1;
   let pendingDeleteId = null;
   let searchDebounceTimer = null;
+  let activeFetchController = null;
+  let latestRequestSeq = 0;
 
   function closeQrModal() {
     qrModal.classList.add('hidden');
@@ -72,6 +74,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   async function loadMembers() {
+    const requestSeq = ++latestRequestSeq;
+    if (activeFetchController) {
+      activeFetchController.abort();
+    }
+    activeFetchController = new AbortController();
+
     const params = new URLSearchParams({
       page: String(currentPage),
       limit: '10',
@@ -88,7 +96,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     tbody.innerHTML = '<tr><td colspan="9" class="loading-text">Loading members...</td></tr>';
 
     try {
-      const data = await apiFetch(`/api/admin/members?${params.toString()}`);
+      const data = await apiFetch(`/api/admin/members?${params.toString()}`, {
+        signal: activeFetchController.signal,
+      });
+      if (requestSeq !== latestRequestSeq) return;
+      hideAlert(alertEl);
       const members = data.members || [];
       const pagination = data.pagination || { total: 0, page: 1, totalPages: 1 };
 
@@ -140,6 +152,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         })
         .join('');
     } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      if (requestSeq !== latestRequestSeq) return;
       showAlert(alertEl, err.message || 'Failed to load members.', 'error');
       tbody.innerHTML = '<tr><td colspan="9" class="loading-text">Unable to load members.</td></tr>';
     }

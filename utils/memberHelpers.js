@@ -1,5 +1,8 @@
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const { BLOOD_GROUPS } = require('../models/Member');
+const { UPLOAD_DIR } = require('../middleware/uploadMiddleware');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MOBILE_REGEX = /^(?:\+?880\s?-?1[3-9]\d{2}-?\d{6}|01[3-9]\d{2}-?\d{6}|\+?[\d\s\-()]{7,20})$/;
@@ -171,6 +174,80 @@ function validateMemberInput(body) {
   };
 }
 
+function withAllowDiskUse(query) {
+  if (query && typeof query.allowDiskUse === 'function') {
+    return query.allowDiskUse(true);
+  }
+  return query;
+}
+
+function getPhotoVersion(memberDoc) {
+  const ts = memberDoc && (memberDoc.updatedAt || memberDoc.createdAt);
+  const ms = ts ? new Date(ts).getTime() : 0;
+  return Number.isNaN(ms) ? 0 : ms;
+}
+
+async function resolvePhotoPresenceMap(MemberModel, docs) {
+  const unknownIds = docs.filter((d) => typeof d.hasPhoto !== 'boolean').map((d) => d._id);
+  const photoSet = new Set();
+  if (unknownIds.length === 0) return photoSet;
+
+  const matches = await MemberModel.find({
+    _id: { $in: unknownIds },
+    profilePhoto: { $ne: null },
+  })
+    .select('_id')
+    .lean();
+
+  matches.forEach((m) => photoSet.add(String(m._id)));
+  return photoSet;
+}
+
+function docHasPhoto(memberDoc, fallbackSet) {
+  if (typeof memberDoc.hasPhoto === 'boolean') return memberDoc.hasPhoto;
+  if (fallbackSet && fallbackSet.has(String(memberDoc._id))) return true;
+  return Boolean(memberDoc.profilePhoto);
+}
+
+function sendMemberPhoto(req, res, profilePhoto, cacheControl = 'private, max-age=86400') {
+  if (!profilePhoto || typeof profilePhoto !== 'string') {
+    return res.status(404).end();
+  }
+
+  if (profilePhoto.startsWith('data:')) {
+    const match = /^data:([^;,]+);base64,(.+)$/s.exec(profilePhoto);
+    if (!match) return res.status(404).end();
+    const mimetype = match[1];
+    const buffer = Buffer.from(match[2], 'base64');
+    const etag = `"photo-${crypto.createHash('sha1').update(buffer).digest('hex')}"`;
+
+    res.setHeader('Cache-Control', cacheControl);
+    res.setHeader('ETag', etag);
+    if (req.headers['if-none-match'] === etag) {
+      return res.status(304).end();
+    }
+    res.setHeader('Content-Type', mimetype);
+    res.setHeader('Content-Length', buffer.length);
+    return res.send(buffer);
+  }
+
+  if (profilePhoto.startsWith('/uploads/')) {
+    const filename = path.basename(profilePhoto);
+    const fullPath = path.join(UPLOAD_DIR, filename);
+    if (!filename || !fullPath.startsWith(UPLOAD_DIR + path.sep) || !fs.existsSync(fullPath)) {
+      return res.status(404).end();
+    }
+    res.setHeader('Cache-Control', cacheControl);
+    return res.sendFile(fullPath);
+  }
+
+  if (/^https?:\/\//i.test(profilePhoto)) {
+    return res.redirect(profilePhoto);
+  }
+
+  return res.status(404).end();
+}
+
 module.exports = {
   generateVerificationToken,
   buildVerificationUrl,
@@ -179,4 +256,9 @@ module.exports = {
   getVerificationResult,
   escapeRegex,
   validateMemberInput,
+  withAllowDiskUse,
+  getPhotoVersion,
+  resolvePhotoPresenceMap,
+  docHasPhoto,
+  sendMemberPhoto,
 };
